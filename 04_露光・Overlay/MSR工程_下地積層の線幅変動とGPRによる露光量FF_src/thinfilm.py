@@ -1,0 +1,110 @@
+"""下地積層（レジスト／NSG／SiN／熱酸化膜／Si）の薄膜干渉を計算する簡易リソグラフィーモデル。
+
+垂直入射の特性行列法（転送行列法）で、レジスト内の行きの光・戻りの光の振幅を求める。
+レジストは 4250 nm と厚く、上面との多重干渉は吸収でほぼ消えるため、
+線幅は「レジスト底部が受け取る光の量」で決まるとし、露光量-線幅の対数モデルで線幅に換算する。
+底部の光の量は、下地から戻る光の「位相」（定在波の山谷の位置）と「強度」で変わる。
+
+注意: 波長・屈折率・ばらつき・換算係数はデモ用の仮定値であり、実工程の値ではない。
+膜厚の公称値（NSG 70 nm・SiN 63 nm・熱酸化膜 8 nm・レジスト 4250 nm）はユーザー提示の値。
+"""
+
+import numpy as np
+
+WAVELENGTH_NM = 365.0  # i線を仮定（厚膜レジストのため）
+
+# 公称条件（屈折率は i線での代表的な仮定値）
+RESIST_N = 1.70 - 0.010j
+RESIST_THICKNESS_NM = 4250.0
+SILICON_N = 6.52 - 2.71j
+SIN_EXTINCTION = 0.0
+BOTTOM_ZONE_NM = 30.0  # 線幅（パターン底部の裾）を決める「レジスト底部」の厚さ
+
+NOMINAL = {
+    "t_NSG": 70.0, "n_NSG": 1.470,
+    "t_SiN": 63.0, "n_SiN": 2.080,
+    "t_OX": 8.0, "n_OX": 1.475,
+}
+# 工程のばらつき（1σ、デモ用の仮定値）
+SIGMA = {
+    "t_NSG": 5.0, "n_NSG": 0.004,
+    "t_SiN": 1.5, "n_SiN": 0.008,
+    "t_OX": 0.3, "n_OX": 0.003,
+}
+FEATURES = list(NOMINAL.keys())
+FEATURE_LABELS = {
+    "t_NSG": "NSG膜厚", "n_NSG": "NSG屈折率",
+    "t_SiN": "SiN膜厚", "n_SiN": "SiN屈折率",
+    "t_OX": "熱酸化膜厚", "n_OX": "熱酸化膜屈折率",
+}
+
+# 露光量と線幅の関係: CD = CD0 - BETA * ln(底部の光の量 / 公称の底部の光の量)
+CD_NOMINAL_NM = 1000.0
+CD_DOSE_SLOPE_NM = 60.0  # 底部の光の量が 1% 増えると約 0.6 nm 細る
+
+
+def layer_matrix(n_complex, thickness_nm):
+    """1層の特性行列（垂直入射、光学アドミタンスは屈折率で正規化）。"""
+    delta = 2 * np.pi * n_complex * thickness_nm / WAVELENGTH_NM
+    cos_d, sin_d = np.cos(delta), np.sin(delta)
+    return np.array([[cos_d, 1j * sin_d / n_complex], [1j * n_complex * sin_d, cos_d]])
+
+
+def underlayer_stack(params):
+    """レジストより下の層（上から順）を (屈折率, 膜厚) のリストで返す。"""
+    return [
+        (params["n_NSG"] + 0j, params["t_NSG"]),
+        (params["n_SiN"] - 1j * SIN_EXTINCTION, params["t_SiN"]),
+        (params["n_OX"] + 0j, params["t_OX"]),
+    ]
+
+
+def resist_fields(params, depth_points=0):
+    """反射係数・下地の反射係数・行きと戻りの光の振幅・底部の光の量を返す。"""
+    stack = [(RESIST_N, RESIST_THICKNESS_NM)] + underlayer_stack(params)
+    total = np.eye(2, dtype=complex)
+    for n_c, d in stack:
+        total = total @ layer_matrix(n_c, d)
+    b, c = total @ np.array([1.0, SILICON_N])
+    r = (b - c) / (b + c)  # 空気側（屈折率1）から見た反射係数
+    e_top, h_top = 1 + r, 1 - r  # 入射振幅 1 に正規化した (E, H)
+    forward = (e_top + h_top / RESIST_N) / 2   # レジスト上端（内側）での行きの光
+    backward = (e_top - h_top / RESIST_N) / 2  # 同じく戻りの光
+
+    # レジストから見た下地の反射係数（位相と強度の変動の本体）
+    under = np.eye(2, dtype=complex)
+    for n_c, d in stack[1:]:
+        under = under @ layer_matrix(n_c, d)
+    b2, c2 = under @ np.array([1.0, SILICON_N])
+    y_under = c2 / b2
+    r_bottom = (RESIST_N - y_under) / (RESIST_N + y_under)
+
+    k = 2 * np.pi * RESIST_N / WAVELENGTH_NM
+    zone = np.linspace(RESIST_THICKNESS_NM - BOTTOM_ZONE_NM, RESIST_THICKNESS_NM, 61)
+    bottom_intensity = np.mean(np.abs(forward * np.exp(-1j * k * zone) + backward * np.exp(1j * k * zone)) ** 2)
+
+    result = {"r": r, "r_bottom": r_bottom, "forward": forward, "backward": backward,
+              "bottom_intensity": bottom_intensity}
+    if depth_points:
+        depths = np.linspace(0, RESIST_THICKNESS_NM, depth_points)
+        result["depth_nm"] = depths
+        result["intensity"] = np.abs(forward * np.exp(-1j * k * depths) + backward * np.exp(1j * k * depths)) ** 2
+    return result
+
+
+NOMINAL_BOTTOM_INTENSITY = resist_fields(NOMINAL)["bottom_intensity"]
+
+
+def relative_bottom_dose(params, dose_ratio=1.0):
+    """公称の下地に対する、レジスト底部の光の量の比。"""
+    return resist_fields(params)["bottom_intensity"] * dose_ratio / NOMINAL_BOTTOM_INTENSITY
+
+
+def critical_dimension(params, dose_ratio=1.0):
+    """リソグラフィーモデルの線幅[nm]。dose_ratio は公称露光量に対する比。"""
+    return CD_NOMINAL_NM - CD_DOSE_SLOPE_NM * np.log(relative_bottom_dose(params, dose_ratio))
+
+
+def critical_dimension_array(x_matrix):
+    """各行が FEATURES 順の入力のとき、線幅の配列を返す。"""
+    return np.array([critical_dimension(dict(zip(FEATURES, row))) for row in x_matrix])
