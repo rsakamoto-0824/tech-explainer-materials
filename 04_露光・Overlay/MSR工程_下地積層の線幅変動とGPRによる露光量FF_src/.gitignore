@@ -1,0 +1,6 @@
+# スクリプトで作り直せる生成物（図・数式・動画）は登録しない
+figures/
+formulas/
+media/
+deck_raw.pptx
+deck.building.pptx

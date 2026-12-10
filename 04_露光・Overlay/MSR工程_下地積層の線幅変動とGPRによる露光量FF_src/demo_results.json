@@ -1,0 +1,190 @@
+{
+  "note": "合成データによるデモ値（thinfilm.py の仮定値に基づく）。実工程の結果に差し替えること。",
+  "conditions": {
+    "wavelength_nm": 365.0,
+    "resist_thickness_nm": 4250.0,
+    "nominal": {
+      "t_NSG": 70.0,
+      "n_NSG": 1.47,
+      "t_SiN": 63.0,
+      "n_SiN": 2.08,
+      "t_OX": 8.0,
+      "n_OX": 1.475
+    },
+    "sigma": {
+      "t_NSG": 5.0,
+      "n_NSG": 0.004,
+      "t_SiN": 1.5,
+      "n_SiN": 0.008,
+      "t_OX": 0.3,
+      "n_OX": 0.003
+    },
+    "measurement_sigma": {
+      "t_NSG": 0.3,
+      "n_NSG": 0.0005,
+      "t_SiN": 0.3,
+      "n_SiN": 0.001,
+      "t_OX": 0.1,
+      "n_OX": 0.0005
+    },
+    "cd_process_sigma_nm": 0.8,
+    "n_train": 200,
+    "n_test": 150,
+    "cd_dose_slope_nm": 60.0,
+    "cd_nominal_nm": 1000.0,
+    "bottom_zone_nm": 30.0
+  },
+  "gpr_kernel": "4.13**2 * RBF(length_scale=[4.46, 1e+05, 9.25, 129, 274, 1e+05]) + WhiteKernel(noise_level=0.0425)",
+  "gpr_length_scales_std_units": [
+    4.46,
+    100000.0,
+    9.25,
+    129.32,
+    274.5,
+    100000.0
+  ],
+  "accuracy": {
+    "mlr": {
+      "rmse_nm": 1.28,
+      "r2": 0.864
+    },
+    "gpr": {
+      "rmse_nm": 0.93,
+      "r2": 0.928
+    }
+  },
+  "ff_three_sigma_nm": {
+    "none": 10.45,
+    "mlr": 3.83,
+    "gpr": 2.8
+  },
+  "extrapolation": {
+    "train_range_nm": [
+      58.2,
+      81.1
+    ],
+    "poly_max_abs_error_outside_nm": 877.6,
+    "gpr_max_abs_error_outside_nm": 62.3,
+    "gpr_std_inside_nm": 0.79,
+    "gpr_std_edge_nm": 8.43
+  },
+  "sobol": {
+    "features": [
+      "t_NSG",
+      "n_NSG",
+      "t_SiN",
+      "n_SiN",
+      "t_OX",
+      "n_OX"
+    ],
+    "labels": [
+      "NSG膜厚",
+      "NSG屈折率",
+      "SiN膜厚",
+      "SiN屈折率",
+      "熱酸化膜厚",
+      "熱酸化膜屈折率"
+    ],
+    "gpr": {
+      "first": [
+        0.939,
+        0.0,
+        0.055,
+        0.002,
+        0.0,
+        0.0
+      ],
+      "total": [
+        0.947,
+        0.0,
+        0.065,
+        0.001,
+        0.0,
+        0.0
+      ]
+    },
+    "litho": {
+      "first": [
+        0.945,
+        0.002,
+        0.044,
+        0.003,
+        0.0,
+        0.0
+      ],
+      "total": [
+        0.953,
+        0.003,
+        0.055,
+        0.003,
+        0.001,
+        0.0
+      ]
+    }
+  },
+  "shap": {
+    "base_value_nm": 1000.71,
+    "mean_abs_shap_nm": [
+      2.773,
+      0.0,
+      0.624,
+      0.102,
+      0.036,
+      0.0
+    ],
+    "main_effect_matrix_diag_nm": [
+      2.798,
+      0.0,
+      0.604,
+      0.102,
+      0.036,
+      0.0
+    ],
+    "pair_interaction_nm": {
+      "t_NSG×n_NSG": 0.0,
+      "t_NSG×t_SiN": 0.253,
+      "t_NSG×n_SiN": 0.004,
+      "t_NSG×t_OX": 0.002,
+      "t_NSG×n_OX": 0.0,
+      "n_NSG×t_SiN": 0.0,
+      "n_NSG×n_SiN": 0.0,
+      "n_NSG×t_OX": 0.0,
+      "n_NSG×n_OX": 0.0,
+      "t_SiN×n_SiN": 0.001,
+      "t_SiN×t_OX": 0.0,
+      "t_SiN×n_OX": 0.0,
+      "n_SiN×t_OX": 0.0,
+      "n_SiN×n_OX": 0.0,
+      "t_OX×n_OX": 0.0
+    },
+    "strongest_pair": "t_NSG×t_SiN",
+    "example_index": 130,
+    "example_prediction_nm": 1013.17,
+    "example_phi_nm": [
+      11.72,
+      0.0,
+      0.76,
+      -0.02,
+      0.01,
+      0.0
+    ],
+    "example_x": [
+      82.0586,
+      1.4726,
+      64.0723,
+      2.0775,
+      8.1114,
+      1.4766
+    ],
+    "dependence_vs_litho": {
+      "t_NSG": {
+        "agreement_r2": 0.995,
+        "rmse_nm": 0.24
+      },
+      "t_SiN": {
+        "agreement_r2": 0.915,
+        "rmse_nm": 0.23
+      }
+    }
+  }
+}
