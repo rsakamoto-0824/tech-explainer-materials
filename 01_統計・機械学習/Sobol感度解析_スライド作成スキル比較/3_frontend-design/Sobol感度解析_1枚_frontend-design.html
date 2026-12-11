@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sobol感度解析を1枚で</title>
+<!--
+  frontend-design スキルの手順（計画 → 見直し → 作る → 自己批評）で作った1枚の解説。
+  計画は同じフォルダの デザイン計画.md の「1枚版」。内容は ../共通の内容_1枚.md。
+  外部の読み込みはなし（Mac の標準フォントだけで表示する）。
+-->
+<style>
+:root {
+  --grid-paper: #EDF0F3;
+  --grid-line: #DCE1E7;
+  --ink: #17233A;
+  --ink-soft: #3A4458;
+  --input-one: #3B4FA0;
+  --input-two: #C08A1E;
+  --interaction: #A8336E;
+  --guide: #8A94A3;
+  --panel: #FFFFFF;
+  --slide-width: 1280px;
+  --slide-height: 720px;
+  --display-font: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", serif;
+  --body-font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+  --math-font: "Times New Roman", "STIX Two Text", serif;
+  /* Ishigami 関数の実際の取り分（理論値）。棒の幅はこの値そのもの */
+  --share-x2: 44.24%;
+  --share-x1: 31.39%;
+  --share-x1x3: 24.37%;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: #2B3445; overflow: hidden; }
+body { font-family: var(--body-font); color: var(--ink); }
+
+.stage {
+  position: absolute; top: 50%; left: 50%;
+  width: var(--slide-width); height: var(--slide-height);
+  transform-origin: center center;
+  padding: 26px 64px 0 64px;
+  background-color: var(--grid-paper);
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.deck-name { font-size: 14px; color: var(--guide); }
+.claim {
+  margin-top: 10px;
+  font-family: var(--display-font); font-weight: 600;
+  font-size: 32px; line-height: 1.35; letter-spacing: 0.01em;
+}
+
+.math { font-family: var(--math-font); font-style: italic; white-space: nowrap; }
+.math sub, .math sup { font-size: 0.68em; }
+
+/* 主役：Ishigami 関数の分散の棒 */
+.hero { margin-top: 22px; background: var(--panel); border: 1px solid var(--grid-line); padding: 14px 28px 16px; }
+.hero-caption { margin-bottom: 14px; font-size: 14px; color: var(--guide); display: flex; justify-content: space-between; }
+.brackets { position: relative; height: 54px; }
+.brackets-below { height: 58px; }
+.bracket { position: absolute; height: 18px; border: 2px solid var(--ink); font-size: 16px; }
+.brackets-above .bracket { bottom: 6px; border-bottom: none; }
+.brackets-below .bracket { top: 6px; border-top: none; }
+.bracket > span { position: absolute; left: 0; white-space: nowrap; }
+.brackets-above .bracket > span { bottom: 22px; }
+.brackets-below .bracket > span { top: 22px; }
+.bracket.is-interaction { border-color: var(--interaction); color: var(--interaction); font-weight: 700; }
+.bar-track { display: flex; height: 48px; background: var(--ink); }
+.bar-part { height: 100%; display: flex; align-items: center; padding-left: 12px; color: #fff; font-size: 16px; white-space: nowrap; overflow: hidden; }
+.part-two { width: var(--share-x2); background: var(--input-two); }
+.part-one { width: var(--share-x1); background: var(--input-one); }
+.part-interaction { width: var(--share-x1x3); background: var(--interaction); }
+/* 1枚版は印刷・画像化で途中の状態が残らないよう、動きを入れない（デザイン計画.md の自己批評） */
+.splits { display: flex; width: 100%; }
+
+/* 脇役：3列の説明 */
+.notes { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 28px; margin-top: 26px; }
+.note h2 { font-family: var(--display-font); font-size: 21px; border-top: 4px solid var(--ink); padding-top: 8px; margin-bottom: 6px; }
+.note ul { font-size: 16px; line-height: 1.7; color: var(--ink-soft); }
+.note li { list-style: none; padding-left: 1.1em; text-indent: -1.1em; }
+.note li::before { content: "― "; color: var(--guide); }
+.note.is-caution h2 { border-top-color: var(--interaction); }
+
+.bottom-line { position: absolute; left: 64px; right: 64px; bottom: 22px; font-family: var(--display-font); font-size: 20px; font-weight: 600; border-left: 6px solid var(--interaction); padding-left: 14px; }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <p class="deck-name">Sobol感度解析を1枚で ・ 例：Ishigami 関数 Y = sin x₁ + 7 sin² x₂ + 0.1 x₃⁴ sin x₁</p>
+  <h1 class="claim">Sobol感度解析は、出力の分散を入力ごとの取り分に分け、<br><span class="math">S<sub>T<i>i</i></sub> − S<sub><i>i</i></sub></span> で交互作用まで読む</h1>
+
+  <figure class="hero" aria-label="Ishigami 関数の出力の分散を取り分に分けた棒。x2 単独が44.24％、x1 単独が31.39％、x1 と x3 の組み合わせが24.37％。x1 の総合効果は x1 単独と組み合わせの合計で0.5576、x3 の総合効果は組み合わせの分だけで0.2437。">
+    <figcaption class="hero-caption"><span>出力の分散 V(Y) を 100％ とした取り分（理論値。幅は実際の割合）</span><span>推定値 N = 8192、40,960 回、理論値との差は最大 0.0003</span></figcaption>
+    <div class="brackets brackets-above">
+      <div class="bracket" style="left:0; width:var(--share-x2)"><span><span class="math">S<sub>2</sub> = S<sub>T2</sub></span> = 0.4424（x₂ は単独だけ）</span></div>
+      <div class="bracket" style="left:calc(var(--share-x2) + 4px); right:0"><span>x₁ の総合効果 <span class="math">S<sub>T1</sub></span> = 0.5576</span></div>
+    </div>
+    <div class="bar-track">
+      <div class="splits">
+        <div class="bar-part part-two">x₂ 単独</div>
+        <div class="bar-part part-one">x₁ 単独</div>
+        <div class="bar-part part-interaction">x₁ × x₃ の組み合わせ</div>
+      </div>
+    </div>
+    <div class="brackets brackets-below">
+      <div class="bracket" style="left:var(--share-x2); width:calc(var(--share-x1) - 4px)"><span>x₁ の一次効果 <span class="math">S<sub>1</sub></span> = 0.3139</span></div>
+      <div class="bracket is-interaction" style="left:calc(var(--share-x2) + var(--share-x1)); right:0"><span>x₃：<span class="math">S<sub>T3</sub></span> = 0.2437、<span class="math">S<sub>3</sub></span> ≈ 0</span></div>
+    </div>
+  </figure>
+
+  <div class="notes">
+    <section class="note">
+      <h2>分散分解と2つの指数</h2>
+      <ul>
+        <li>入力が独立なら <span class="math">V(Y) = Σ V<sub>i</sub> + Σ V<sub>ij</sub> + …</span></li>
+        <li>一次効果 <span class="math">S<sub>i</sub> = V<sub>i</sub> / V(Y)</span>：単独の取り分</li>
+        <li>総合効果 <span class="math">S<sub>Ti</sub></span>：関わる分すべて。差が交互作用、≈ 0 なら固定してよい</li>
+      </ul>
+    </section>
+    <section class="note">
+      <h2>推定方法</h2>
+      <ul>
+        <li>行列 A・B（N 行 × d 列、Sobol列）を作る</li>
+        <li>A の i 列目を B に替えた <span class="math">A<sub>B</sub><sup>(i)</sup></span> を d 個</li>
+        <li>計 <span class="math">N(d+2)</span> 回。<span class="math">S<sub>i</sub></span> は Saltelli 2010、<span class="math">S<sub>Ti</sub></span> は Jansen 1999</li>
+      </ul>
+    </section>
+    <section class="note is-caution">
+      <h2>注意点</h2>
+      <ul>
+        <li>入力の独立性：相関があると分解が一つに決まらない → Shapley 効果など</li>
+        <li>サンプル数：N は 2 のべき乗。小さい指数はノイズに埋もれるので、N/4・N/2・N で値が落ち着くかを見る</li>
+      </ul>
+    </section>
+  </div>
+
+  <p class="bottom-line">x₃ は一次効果 0.0001 でも総合効果 0.2437。一次効果だけでは見落とすので、<span class="math">S<sub>Ti</sub></span> と並べて読む。</p>
+</div>
+<script>
+  // 画面の大きさに合わせて 1280×720 の1枚を拡大・縮小する
+  const stage = document.getElementById("stage");
+  function fitStage() {
+    const scale = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    stage.style.transform = "translate(-50%, -50%) scale(" + scale + ")";
+  }
+  window.addEventListener("resize", fitStage);
+  fitStage();
+</script>
+</body>
+</html>

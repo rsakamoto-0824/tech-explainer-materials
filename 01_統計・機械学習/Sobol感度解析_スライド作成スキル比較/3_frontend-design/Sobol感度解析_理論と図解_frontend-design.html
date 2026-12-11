@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sobol感度解析：理論と図解</title>
+<!--
+  frontend-design スキルの手順（計画 → 見直し → 作る → 自己批評）で作った「理論と図解を並べた1枚」。
+  計画は同じフォルダの デザイン計画.md の「理論と図解を並べた1枚」。内容は ../共通の内容_理論と図解.md。
+  外部の読み込みはなし（Mac の標準フォントだけで表示する）。
+-->
+<style>
+:root {
+  --grid-paper: #EDF0F3;
+  --grid-line: #DCE1E7;
+  --ink: #17233A;
+  --ink-soft: #3A4458;
+  --input-one: #3B4FA0;
+  --input-two: #C08A1E;
+  --interaction: #A8336E;
+  --guide: #8A94A3;
+  --pale: #C9D3E0;
+  --panel: #FFFFFF;
+  --slide-width: 1280px;
+  --slide-height: 720px;
+  --row-height: 122px;
+  --display-font: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", serif;
+  --body-font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+  --math-font: "Times New Roman", "STIX Two Text", serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: #2B3445; overflow: hidden; }
+body { font-family: var(--body-font); color: var(--ink); }
+
+.stage {
+  position: absolute; top: 50%; left: 50%;
+  width: var(--slide-width); height: var(--slide-height);
+  transform-origin: center center;
+  padding: 24px 56px 0 56px;
+  background-color: var(--grid-paper);
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.claim { font-family: var(--display-font); font-weight: 600; font-size: 30px; line-height: 1.3; }
+.claim small { font-family: var(--body-font); font-weight: 400; font-size: 14px; color: var(--guide); margin-left: 14px; }
+
+.math { font-family: var(--math-font); font-style: italic; white-space: nowrap; }
+.math sub, .math sup { font-size: 0.68em; }
+
+.column-heads { display: grid; grid-template-columns: 1fr 40px 1fr; margin-top: 12px; font-size: 14px; color: var(--guide); letter-spacing: 0.08em; }
+.column-heads span:last-child { padding-left: 14px; }
+
+/* 段：左の理論 → 境目の番号 → 右の図。1本の横帯にして対応を見せる */
+.rows { display: grid; gap: 8px; margin-top: 6px; }
+.row { display: grid; grid-template-columns: 1fr 40px 1fr; height: var(--row-height); }
+.theory { padding: 10px 6px 0 0; }
+.theory h2 { font-family: var(--display-font); font-size: 18px; margin-bottom: 4px; }
+.theory .formula { font-family: var(--math-font); font-style: italic; font-size: 21px; line-height: 1.35; }
+.theory .formula sub, .theory .formula sup { font-size: 0.66em; }
+.theory p { font-size: 14px; line-height: 1.55; color: var(--ink-soft); }
+.hinge { position: relative; display: flex; align-items: center; justify-content: center; }
+.hinge::before { content: ""; position: absolute; top: 12px; bottom: 12px; left: 50%; width: 3px; transform: translateX(-50%); background: var(--hinge-color, var(--ink)); }
+.hinge b { position: relative; width: 28px; height: 28px; border-radius: 50%; background: var(--hinge-color, var(--ink)); color: #fff; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+.figure { background: var(--panel); border: 1px solid var(--grid-line); padding: 6px 14px; }
+.figure svg { width: 100%; height: 100%; display: block; }
+.figure text { font-family: var(--body-font); font-size: 14px; fill: var(--ink); }
+.figure text.note { fill: var(--guide); font-size: 13px; }
+.figure text.math-label { font-family: var(--math-font); font-style: italic; font-size: 17px; }
+.figure text.on-bar { fill: #fff; }
+.figure text.emphasis { fill: var(--interaction); font-weight: 700; }
+
+.caution { margin-top: 10px; font-size: 14px; color: var(--ink-soft); }
+.caution b { color: var(--interaction); }
+.bottom-line { position: absolute; left: 56px; right: 56px; bottom: 18px; font-family: var(--display-font); font-size: 20px; font-weight: 600; border-left: 6px solid var(--interaction); padding-left: 14px; }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <h1 class="claim">Sobol感度解析：理論（左）と図解（右）を段ごとに対応させて読む<small>例：Ishigami 関数</small></h1>
+  <div class="column-heads"><span>理論（式・定義）</span><span></span><span>図解</span></div>
+
+  <div class="rows">
+    <!-- 段1：分散分解 -->
+    <div class="row" style="--hinge-color: var(--ink)">
+      <div class="theory">
+        <h2>分散分解（入力が独立のとき）</h2>
+        <p class="formula">V(Y) = Σ V<sub>i</sub> + Σ V<sub>ij</sub> + … + V<sub>12…d</sub></p>
+        <p><span class="math">V<sub>i</sub> = V(E[Y | X<sub>i</sub>])</span> は単独の分、<span class="math">V<sub>ij</sub></span>… は組み合わせの分（交互作用）</p>
+      </div>
+      <div class="hinge"><b>1</b></div>
+      <div class="figure">
+        <svg viewBox="0 0 560 96" role="img" aria-label="出力の分散を1本の棒にして、V1、V2、V12、その他に区切る。幅は説明用。">
+          <text class="note" x="0" y="18">出力の分散 V(Y) を区切る（幅は説明用）</text>
+          <rect x="0" y="34" width="210" height="40" fill="var(--input-one)"/>
+          <rect x="214" y="34" width="176" height="40" fill="var(--input-two)"/>
+          <rect x="394" y="34" width="120" height="40" fill="var(--interaction)"/>
+          <rect x="518" y="34" width="42" height="40" fill="var(--guide)"/>
+          <text class="math-label on-bar" x="12" y="60">V₁</text>
+          <text class="math-label on-bar" x="226" y="60">V₂</text>
+          <text class="math-label on-bar" x="406" y="60">V₁₂</text>
+          <text class="on-bar" x="528" y="60">…</text>
+        </svg>
+      </div>
+    </div>
+
+    <!-- 段2：一次効果と総合効果 -->
+    <div class="row" style="--hinge-color: var(--interaction)">
+      <div class="theory">
+        <h2>一次効果と総合効果</h2>
+        <p class="formula">S<sub>i</sub> = V<sub>i</sub> / V(Y)　S<sub>Ti</sub> = E[V(Y | X<sub>~i</sub>)] / V(Y)</p>
+        <p><span class="math">S<sub>Ti</sub> − S<sub>i</sub></span> が交互作用の取り分。<span class="math">S<sub>Ti</sub> ≈ 0</span> なら固定してよい</p>
+      </div>
+      <div class="hinge"><b>2</b></div>
+      <div class="figure">
+        <svg viewBox="0 0 560 96" role="img" aria-label="Ishigami 関数の x1 の場合。上の括弧は一次効果 S1 = 0.3139 で x1 単独の分だけ、下の括弧は総合効果 ST1 = 0.5576 で x1 単独と x1×x3 の組み合わせ。差の0.2437が交互作用。">
+          <path d="M248 30 L248 20 L416 20 L416 30" fill="none" stroke="var(--ink)" stroke-width="2"/>
+          <text x="248" y="14" class="note">x₁ 単独 = S₁ 0.3139</text>
+          <rect x="0" y="34" width="244" height="28" fill="var(--input-two)" opacity="0.45"/>
+          <rect x="248" y="34" width="168" height="28" fill="var(--input-one)"/>
+          <rect x="420" y="34" width="140" height="28" fill="var(--interaction)"/>
+          <text class="on-bar" x="430" y="53">x₁ × x₃</text>
+          <path d="M248 66 L248 76 L560 76 L560 66" fill="none" stroke="var(--interaction)" stroke-width="2"/>
+          <text x="248" y="93" class="emphasis">S<tspan baseline-shift="sub" font-size="11">T1</tspan> 0.5576（差 0.2437 が交互作用）</text>
+          <text x="0" y="93" class="note">Ishigami の実際の割合</text>
+        </svg>
+      </div>
+    </div>
+
+    <!-- 段3：推定方法 -->
+    <div class="row" style="--hinge-color: var(--input-two)">
+      <div class="theory">
+        <h2>推定：Saltelli サンプリングと Jansen 推定</h2>
+        <p><span class="math">A</span>・<span class="math">B</span>（N 行 × d 列）。<span class="math">A</span> の i 列目を <span class="math">B</span> に替えた <span class="math">A<sub>B</sub><sup>(i)</sup></span> を d 個 → 計 <span class="math">N(d+2)</span> 回</p>
+        <p><span class="math">V<sub>i</sub> ≈ (1/N) Σ f(B)(f(A<sub>B</sub><sup>(i)</sup>) − f(A))</span>　<span class="math">V<sub>Ti</sub> ≈ (1/2N) Σ (f(A) − f(A<sub>B</sub><sup>(i)</sup>))<sup>2</sup></span></p>
+      </div>
+      <div class="hinge"><b>3</b></div>
+      <div class="figure">
+        <svg viewBox="0 0 560 96" role="img" aria-label="行列 A と B。A の2列目だけを B の2列目にした行列 A_B^(2) を作る。全部で N(d+2) 回のモデル計算。">
+          <g fill="var(--pale)"><rect x="0" y="10" width="22" height="60"/><rect x="26" y="10" width="22" height="60"/><rect x="52" y="10" width="22" height="60"/></g>
+          <text class="math-label" x="28" y="90">A</text>
+          <g fill="var(--input-two)"><rect x="100" y="10" width="22" height="60"/><rect x="126" y="10" width="22" height="60"/><rect x="152" y="10" width="22" height="60"/></g>
+          <text class="math-label" x="128" y="90">B</text>
+          <path d="M190 40 L280 40" stroke="var(--guide)" stroke-width="2" marker-end="url(#arrow-head)"/>
+          <text class="note" x="192" y="30">2列目を入れ替え</text>
+          <defs><marker id="arrow-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--guide)"/></marker></defs>
+          <g><rect x="296" y="10" width="22" height="60" fill="var(--pale)"/><rect x="322" y="10" width="22" height="60" fill="var(--input-two)"/><rect x="348" y="10" width="22" height="60" fill="var(--pale)"/></g>
+          <text class="math-label" x="306" y="90">A<tspan baseline-shift="sub" font-size="12">B</tspan><tspan baseline-shift="super" font-size="12">(2)</tspan></text>
+          <text x="400" y="36">f(A)、f(B)、f(A<tspan baseline-shift="sub" font-size="11">B</tspan><tspan baseline-shift="super" font-size="11">(i)</tspan>)</text>
+          <text x="400" y="62" font-weight="700">計 N(d+2) 回</text>
+        </svg>
+      </div>
+    </div>
+
+    <!-- 段4：例 -->
+    <div class="row" style="--hinge-color: var(--input-one)">
+      <div class="theory">
+        <h2>例：Ishigami 関数（N = 8192、40,960 回）</h2>
+        <p class="formula">Y = sin x<sub>1</sub> + 7 sin<sup>2</sup> x<sub>2</sub> + 0.1 x<sub>3</sub><sup>4</sup> sin x<sub>1</sub></p>
+        <p>x は独立に U(−π, π)。理論値との差は最大 0.0003</p>
+      </div>
+      <div class="hinge"><b>4</b></div>
+      <div class="figure">
+        <svg viewBox="0 0 560 96" role="img" aria-label="入力ごとの一次効果と総合効果の推定値。x1 は 0.3138 と 0.5573、x2 は 0.4424 と 0.4424、x3 は 0.0001 と 0.2437。">
+          <!-- 指数 1.0 を 360px で描く -->
+          <text x="0" y="22">x₁</text>
+          <rect x="36" y="8" width="113" height="9" fill="var(--pale)"/><rect x="36" y="19" width="201" height="9" fill="var(--input-one)"/>
+          <text x="246" y="26" class="note">S₁ 0.3138 ／ S<tspan baseline-shift="sub" font-size="10">T</tspan> 0.5573</text>
+          <text x="0" y="52">x₂</text>
+          <rect x="36" y="38" width="159" height="9" fill="var(--pale)"/><rect x="36" y="49" width="159" height="9" fill="var(--input-one)"/>
+          <text x="204" y="56" class="note">S₁ 0.4424 ／ S<tspan baseline-shift="sub" font-size="10">T</tspan> 0.4424</text>
+          <text x="0" y="82" class="emphasis">x₃</text>
+          <rect x="36" y="68" width="1" height="9" fill="var(--pale)"/><rect x="36" y="79" width="88" height="9" fill="var(--interaction)"/>
+          <text x="134" y="86" class="emphasis">S₁ 0.0001 ／ S<tspan baseline-shift="sub" font-size="10">T</tspan> 0.2437</text>
+          <text x="430" y="86" class="note">淡色 S₁ ／ 濃色 S<tspan baseline-shift="sub" font-size="10">T</tspan></text>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <p class="caution"><b>注意点</b>　入力の独立性（相関があると分解が一つに決まらない → Shapley 効果など）と、サンプル数（N は 2 のべき乗、N/4・N/2・N で値が落ち着くか）を確かめる。</p>
+  <p class="bottom-line">x₃ は S₁ 0.0001 でも <span class="math">S<sub>T</sub></span> 0.2437。一次効果だけでは見落とすので、<span class="math">S<sub>Ti</sub></span> と並べて読む。</p>
+</div>
+<script>
+  // 画面の大きさに合わせて 1280×720 の1枚を拡大・縮小する
+  const stage = document.getElementById("stage");
+  function fitStage() {
+    const scale = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    stage.style.transform = "translate(-50%, -50%) scale(" + scale + ")";
+  }
+  window.addEventListener("resize", fitStage);
+  fitStage();
+</script>
+</body>
+</html>

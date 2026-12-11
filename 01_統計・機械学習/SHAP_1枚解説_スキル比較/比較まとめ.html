@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SHAP を1枚で（理論と図解）：スライド作成スキル4種の比較</title>
+<style>
+  :root{
+    --ink:#1f2933; --ink-soft:#52606d; --line:#d9e2ec; --paper:#ffffff; --field:#f5f7fa;
+    --accent:#2f6f8f; --accent-wash:#e3f0f6; --good:#2e7d32; --warn:#b26a00;
+    --toc-width:250px; --content-max:1100px;
+    --font-body:"Hiragino Sans","Meiryo UI","Meiryo",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:var(--font-body);color:var(--ink);background:var(--field);line-height:1.75}
+  nav.toc{position:fixed;top:0;left:0;bottom:0;width:var(--toc-width);overflow-y:auto;
+    background:var(--paper);border-right:1px solid var(--line);padding:24px 18px}
+  nav.toc h2{font-size:14px;margin:0 0 12px;color:var(--ink-soft)}
+  nav.toc ol{margin:0;padding-left:20px;font-size:14px}
+  nav.toc li{margin:6px 0}
+  nav.toc a{color:var(--ink);text-decoration:none}
+  nav.toc a:hover,nav.toc a:focus-visible{color:var(--accent);text-decoration:underline}
+  main{margin-left:var(--toc-width);padding:32px 40px 80px}
+  .wrap{max-width:var(--content-max)}
+  h1{font-size:28px;margin:0 0 8px}
+  h2{font-size:22px;margin:48px 0 12px;padding-bottom:6px;border-bottom:2px solid var(--line)}
+  h3{font-size:17px;margin:28px 0 8px}
+  .lead{color:var(--ink-soft);margin:0 0 20px}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:18px 22px;margin:14px 0}
+  .reco{border-left:6px solid var(--accent);background:var(--accent-wash)}
+  .reco strong{font-size:18px}
+  table{border-collapse:collapse;width:100%;background:var(--paper);font-size:14px}
+  th,td{border:1px solid var(--line);padding:8px 10px;vertical-align:top;text-align:left}
+  th{background:#eef2f6}
+  tbody th{white-space:nowrap}
+  .table-scroll{overflow-x:auto}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+  .grid figure{margin:0;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:6px}
+  .grid img{width:100%;height:auto;display:block;border-radius:3px}
+  .grid figcaption{font-size:12px;color:var(--ink-soft);margin-top:4px}
+  .good{color:var(--good);font-weight:600}
+  .warn{color:var(--warn);font-weight:600}
+  code{background:#eef2f6;padding:1px 5px;border-radius:3px;font-size:90%}
+  ul{padding-left:22px}
+  #to-top{position:fixed;right:20px;bottom:20px;padding:10px 14px;border:none;border-radius:24px;
+    background:var(--accent);color:#fff;font-size:14px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+  #to-top:focus-visible{outline:3px solid #f0b429;outline-offset:2px}
+  @media (max-width:860px){
+    nav.toc{position:static;width:auto;border-right:none;border-bottom:1px solid var(--line)}
+    main{margin-left:0;padding:20px 16px 80px}
+  }
+</style>
+</head>
+<body id="top">
+<nav class="toc" aria-label="目次">
+  <h2>目次</h2>
+  <ol>
+    <li><a href="#summary">結論とおすすめ</a></li>
+    <li><a href="#content">共通の内容と数値</a></li>
+    <li><a href="#table">比較表</a></li>
+    <li><a href="#images">4枚の画像</a></li>
+    <li><a href="#notes">確認できていないこと・注意</a></li>
+    <li><a href="#files">ファイルの場所と作り直し方</a></li>
+  </ol>
+</nav>
+
+<main>
+<div class="wrap">
+  <h1>SHAP を1枚で（理論と図解）：スライド作成スキル4種の比較</h1>
+  <p class="lead">Sobol感度解析の「理論と図解を並べた1枚」（<a href="../Sobol感度解析_スライド作成スキル比較/比較まとめ.html">Sobol の比較まとめ</a>）と同じ要領で、SHAP の1枚を4つのスキルで作りました。1枚を4つの段（Shapley 値の定義・加法性・交互作用の分け方・計算方法）に分け、各段の左に式、右にその図を置いています。作成日：2026年12月11日。</p>
+
+  <h2 id="summary">結論とおすすめ</h2>
+  <div class="card reco">
+    <p><strong>配って直すなら pptx-deck-plugin、見せる資料としては frontend-design</strong></p>
+    <p>Sobol のときと同じ結論です。pptx-deck-plugin は図も PowerPoint の図形なので、数値を変えたら色や長さを直せます。frontend-design は式と図の対応が一番はっきりしていて、式も大きく読めます。</p>
+  </div>
+
+  <h2 id="content">共通の内容と数値</h2>
+  <p>例は Sobol の資料と同じ Ishigami 関数 f = sin x₁ + 7 sin² x₂ + 0.1 x₃⁴ sin x₁ の1点 x = (π/2, π/2, π) です。数値は <code>_src/shap_ishigami.py</code> で計算しました。残りの入力を U(−π, π) で平均する介入型の価値関数を使い、期待値を式で厳密に計算しています。背景データ200万件の平均で計算し直した値との差は最大 0.0036 でした。</p>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>項目</th><th>値</th></tr></thead>
+    <tbody>
+      <tr><th>平均 E[f(X)]</th><td>3.5</td></tr>
+      <tr><th>予測 f(x)</th><td>17.7409</td></tr>
+      <tr><th>x₁ の SHAP 値</th><td>6.8445（単独の項 1.0000 ＋ 組み合わせの取り分 5.8445）</td></tr>
+      <tr><th>x₂ の SHAP 値</th><td>3.5000</td></tr>
+      <tr><th>x₃ の SHAP 値</th><td>3.8964（すべて組み合わせの取り分）</td></tr>
+      <tr><th>寄与の合計</th><td>14.2409 ＝ 17.7409 − 3.5（加法性）</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Sobol とのつながり：x₃ は単独では平均を動かさない（Sobol の S₃ ≈ 0）一方、この点では x₁ との組み合わせで予測を ＋3.90 動かします。</p>
+
+  <h2 id="table">比較表</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>スキル</th><th>作り方</th><th>気づいたこと</th></tr></thead>
+    <tbody>
+      <tr><th>pptx-deck-plugin</th><td>左に理論の白い枠、右に PowerPoint の図形で描いた図。下に計算の条件と結論の帯。数値は shap_values.json から読み込む</td><td>図も図形なので直せる。形の検査は合格。字は小さめ（8〜9.5pt）</td></tr>
+      <tr><th>frontend-design</th><td>段ごとに「式 → 番号 → 図」を1本の横帯にし、境目に段の色の線を通す。主役は段2の滝グラフ</td><td><span class="good">式と図の対応が一番はっきりしている。</span>式は Times 斜体で大きく読める</td></tr>
+      <tr><th>SlideOps</th><td>左右のカードを4段。段1の理論は、実際に計算したコード（shap_ishigami.py）の引用</td><td>引用したコードは最新と判定（1件中1件）。コードを入れた分、字が小さい（コードは約9.6px）</td></tr>
+      <tr><th>htmldeck</th><td>段ごとに罫線で区切り、左に式、右に SVG の図。計算の条件と注意点は開閉パネル</td><td>主な検査の不合格は6件で Sobol 版と同じ。日本語が原因（DS-008・DS-202・DS-164）、1枚だけ（DS-081・DS-166）、左右に並べる形（DS-236）。注意点はパネルを開かないと見えない</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2 id="images">4枚の画像</h2>
+  <div class="grid">
+    <figure><img src="screenshots/SHAP_pptx-deck.png" alt="pptx-deck-plugin の SHAP の1枚" loading="lazy"><figcaption>pptx-deck-plugin（LibreOffice で画像化）</figcaption></figure>
+    <figure><img src="screenshots/SHAP_frontend-design.png" alt="frontend-design の SHAP の1枚" loading="lazy"><figcaption>frontend-design</figcaption></figure>
+    <figure><img src="screenshots/SHAP_SlideOps.png" alt="SlideOps の SHAP の1枚" loading="lazy"><figcaption>SlideOps</figcaption></figure>
+    <figure><img src="screenshots/SHAP_htmldeck.png" alt="htmldeck の SHAP の1枚" loading="lazy"><figcaption>htmldeck</figcaption></figure>
+  </div>
+
+  <h2 id="notes">確認できていないこと・注意</h2>
+  <ul>
+    <li>PowerPoint のファイルは、PowerPoint 本体ではまだ開いていません。画像は LibreOffice で変換したものです。</li>
+    <li>SHAP の値は、背景データ（何を平均とするか）と価値関数の取り方（介入型か条件付きか）で変わります。ここでは入力が独立なので両者は一致します。</li>
+    <li>実務の SHAP ライブラリ（shap パッケージ）は使っていません。値は定義どおりに8通りの部分集合を足し合わせて計算しました。</li>
+  </ul>
+
+  <h2 id="files">ファイルの場所と作り直し方</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>スキル</th><th>できたもの</th><th>作り直し方</th></tr></thead>
+    <tbody>
+      <tr><th>共通</th><td><code>共通の内容.md</code>、<code>_src/shap_values.json</code></td><td><code>python3 _src/shap_ishigami.py</code>（numpy が必要）</td></tr>
+      <tr><th>pptx-deck-plugin</th><td><code>2_pptx-deck/SHAP_理論と図解_pptx-deck.pptx</code></td><td><code>2_pptx-deck/_src</code> で <code>node build_shap.js</code> → <code>python3 postprocess.py</code></td></tr>
+      <tr><th>frontend-design</th><td><code>3_frontend-design/SHAP_理論と図解_frontend-design.html</code>（計画は <code>デザイン計画.md</code>）</td><td>手で書いた1ファイル</td></tr>
+      <tr><th>SlideOps</th><td><code>4_SlideOps/SHAP_理論と図解_SlideOps.html</code></td><td><code>4_SlideOps/_src</code> で <code>python3 build_deck.py</code>（元は <code>shap_slide.html</code>）</td></tr>
+      <tr><th>htmldeck</th><td><code>1_htmldeck/shap-theory-figure.html</code>（仕様書2つも同じフォルダ）</td><td><code>bash 1_htmldeck/_src/build_deck.sh</code></td></tr>
+      <tr><th>画像</th><td><code>screenshots/SHAP_*.png</code></td><td>HTML は <code>bash _src/shoot_hash_deck.sh &lt;HTML&gt; 1 &lt;名前&gt;</code></td></tr>
+    </tbody>
+  </table>
+  </div>
+</div>
+</main>
+
+<button id="to-top" type="button" aria-label="ページの先頭に戻る">▲ 先頭へ</button>
+<script>
+  document.getElementById("to-top").addEventListener("click", function () {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+</script>
+</body>
+</html>

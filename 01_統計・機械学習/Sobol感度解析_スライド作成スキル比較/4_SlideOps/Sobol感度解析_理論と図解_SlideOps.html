@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- Build provenance: write it with `scripts/cite.py --stamp <deck> --repo .` so check.py
+     can report which slides have gone stale. See references/freshness.md. -->
+<meta name="slideops-build" content="commit=55f445a date=2026-12-11 repo=sobol-sensitivity-analyzer">
+<title>Sobol感度解析：理論と図解</title>
+<style>
+  /* ── THEME ─────────────────────────────────────────────────────────────────
+     The :root block below is the ENTIRE theme: every color in the deck derives
+     from these tokens (soft tints/borders via color-mix), so switching theme
+     means replacing this one block. Preset palettes (Ledger Light default,
+     Ledger Dark, midnight, graphite) live in references/themes.md; brand
+     extraction rules live in references/style-guide.md § Theming.
+     Do not invent colors and do not reintroduce hex/rgba literals below
+     this block. */
+  :root{
+    /* surfaces */
+    --bg:#faf6ee; --bg2:#f2ecdf; --card:#ffffff; --code-bg:#2b2820;
+    --stage-1:#e8e0cf; --stage-2:#cfc6b2;           /* backdrop behind the deck */
+    --section-1:#f4eede; --section-2:#e6dcc6;       /* section-divider gradient */
+    /* text */
+    --fg:#2b2620;        /* headings */
+    --text:#3d372e;      /* body copy */
+    --strong:#171310;    /* bold/emphasis; the darkest ink */
+    --muted:#8a8069;
+    /* roles */
+    --accent:#7a7f1f; --accent2:#5f6419; --warn:#a34a3f; --bad:#b5544a;
+    /* code block: dark blocks sit on the light surfaces for contrast */
+    --code-fg:#e8dfc0; --code-comment:#948b74; --code-keyword:#d3c87a; --code-string:#c9b98a;
+    /* title gradient */
+    --grad-1:#2b2620; --grad-2:#7a7f1f;
+    /* misc */
+    --card-border:color-mix(in srgb, var(--muted) 30%, transparent);
+    --img-bg:#ffffff;                                /* backing behind embedded images */
+    --shadow:rgba(60,50,30,.25);
+    --radius:14px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: "SFMono-Regular", Consolas, Menlo, "Liberation Mono", monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--stage-2);color:var(--fg);font-family:var(--font);height:100%;overflow:hidden;}
+  .stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 0%, var(--stage-1) 0%, var(--stage-2) 70%);}
+  .deck{position:relative;width:1280px;height:720px;transform-origin:center center;box-shadow:0 30px 90px var(--shadow);border-radius:6px;overflow:hidden;background:linear-gradient(160deg,var(--bg) 0%, var(--bg2) 100%);}
+  .slide{position:absolute;inset:0;padding:64px 76px 56px;display:flex;flex-direction:column;opacity:0;visibility:hidden;transition:opacity .25s ease;}
+  .slide.active{opacity:1;visibility:visible;}
+  .kicker{font-size:14px;letter-spacing:.12em;color:var(--accent);font-weight:700;margin:0 0 10px;display:flex;align-items:center;gap:10px;}
+  h1{font-size:44px;line-height:1.15;margin:0 0 14px;font-weight:800;letter-spacing:-.01em;}
+  h2{font-size:34px;line-height:1.2;margin:0 0 18px;font-weight:800;letter-spacing:-.01em;}
+  h3{font-size:20px;margin:0 0 8px;font-weight:700;color:var(--fg);}
+  .subtitle{font-size:19px;color:var(--muted);margin:0 0 6px;line-height:1.5;}
+  .body{flex:1;min-height:0;display:flex;flex-direction:column;gap:16px;}
+  p{margin:0 0 10px;line-height:1.55;font-size:17px;color:var(--text);}
+  ul,ol{margin:0 0 8px;padding-left:22px;}
+  li{margin-bottom:8px;line-height:1.5;font-size:17px;color:var(--text);}
+  li b, p b, td b{color:var(--strong);}
+  .muted{color:var(--muted);}
+  .small{font-size:14px;}
+  /* Status tags: use sparingly and accurately. Don't call something "major"
+     or "critical" unless it genuinely is; a wrong badge is worse than none. */
+  .tag{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.06em;padding:4px 10px;border-radius:999px;border:1px solid transparent;}
+  .tag-new{background:color-mix(in srgb, var(--accent) 13%, transparent);color:var(--accent);border-color:color-mix(in srgb, var(--accent) 40%, transparent);}
+  .tag-major{background:color-mix(in srgb, var(--warn) 14%, transparent);color:var(--warn);border-color:color-mix(in srgb, var(--warn) 45%, transparent);}
+  .tag-existing{background:color-mix(in srgb, var(--accent2) 13%, transparent);color:var(--accent2);border-color:color-mix(in srgb, var(--accent2) 40%, transparent);}
+  .tag-optional{background:color-mix(in srgb, var(--muted) 14%, transparent);color:color-mix(in srgb, var(--muted) 55%, var(--fg));border-color:color-mix(in srgb, var(--muted) 40%, transparent);}
+  .tag-critical{background:color-mix(in srgb, var(--bad) 14%, transparent);color:var(--bad);border-color:color-mix(in srgb, var(--bad) 45%, transparent);}
+
+  .card{background:var(--card);border:1px solid var(--card-border);border-radius:var(--radius);padding:18px 20px;}
+  .card.tint-accent{background:color-mix(in srgb, var(--accent) 8%, transparent);border-color:color-mix(in srgb, var(--accent) 40%, transparent);}
+  .card.tint-warn{background:color-mix(in srgb, var(--warn) 8%, transparent);border-color:color-mix(in srgb, var(--warn) 35%, transparent);}
+  /* Grids default to content height so trailing content never gets pushed under
+     the nav pill. Add the "fill" class only when a grid should stretch to fill
+     the remaining slide height (e.g. tall code comparisons). */
+  .cols-2{display:grid;grid-template-columns:1fr 1fr;gap:20px;flex:0 0 auto;min-height:0;}
+  .cols-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;flex:0 0 auto;min-height:0;}
+  .cols-2.fill,.cols-3.fill{flex:1;}
+  .col{display:flex;flex-direction:column;gap:12px;min-height:0;}
+  .stat{display:flex;flex-direction:column;gap:2px;}
+  .stat .num{font-size:38px;font-weight:800;color:var(--accent);line-height:1;}
+  .stat .lbl{font-size:13px;color:var(--muted);letter-spacing:.06em;}
+  .stat-row{display:flex;gap:22px;flex-wrap:wrap;}
+
+  pre.code{background:var(--code-bg);border:1px solid var(--card-border);border-radius:10px;padding:14px 16px;overflow:hidden;font-family:var(--mono);font-size:14.5px;line-height:1.55;color:var(--code-fg);}
+  pre.code.small{font-size:12.5px;line-height:1.5;}
+  pre.code .c{color:var(--code-comment);} /* comments */
+  pre.code .k{color:var(--code-keyword);} /* keywords */
+  pre.code .s{color:var(--code-string);} /* strings */
+  pre.code .n{color:var(--code-string);} /* names/literals */
+  code.inline{font-family:var(--mono);background:color-mix(in srgb, var(--muted) 15%, transparent);padding:1px 6px;border-radius:5px;font-size:.92em;color:color-mix(in srgb, var(--accent2) 55%, var(--fg));}
+
+  table{width:100%;border-collapse:collapse;font-size:14.5px;}
+  th{text-align:left;color:var(--accent2);font-size:12px;letter-spacing:.05em;padding:6px 10px;border-bottom:1px solid var(--card-border);}
+  td{padding:7px 10px;border-bottom:1px solid color-mix(in srgb, var(--muted) 10%, transparent);color:var(--text);vertical-align:top;}
+  tr:last-child td{border-bottom:none;}
+  td code.inline, th code.inline{white-space:nowrap;}
+
+  /* Simple box-and-arrow diagrams. Keep these plain: no SVG, no external
+     diagramming libs. A row of .flow-box separated by .flow-arrow; stack rows
+     for multi-step flows; .flow-vert-arrow for a row-to-row down arrow. */
+  .flow{display:flex;align-items:center;justify-content:center;gap:0;flex-wrap:nowrap;}
+  .flow-box{background:var(--card);border:1px solid var(--card-border);border-radius:12px;padding:14px 16px;text-align:center;flex:1;min-width:0;}
+  .flow-box .t{font-weight:700;font-size:15px;color:var(--strong);margin-bottom:4px;}
+  .flow-box .d{font-size:12.5px;color:var(--muted);line-height:1.35;}
+  .flow-box.accent{border-color:color-mix(in srgb, var(--accent) 50%, transparent);background:color-mix(in srgb, var(--accent) 8%, transparent);}
+  .flow-box.warn{border-color:color-mix(in srgb, var(--warn) 50%, transparent);background:color-mix(in srgb, var(--warn) 8%, transparent);}
+  .flow-arrow{flex:0 0 auto;color:var(--muted);font-size:22px;padding:0 10px;}
+  .flow-vert-arrow{color:var(--muted);font-size:20px;padding:4px 0;}
+
+  /* Lane diagram: for "where X applies vs. doesn't" / critical-path-vs-optional
+     comparisons: one labeled row per case. */
+  .lane{display:flex;align-items:center;gap:14px;margin-bottom:14px;}
+  .lane-label{width:150px;flex:0 0 150px;font-size:12px;letter-spacing:.05em;font-weight:800;text-align:right;padding-right:6px;}
+  .lane-label.critical{color:var(--bad);}
+  .lane-label.parallel{color:var(--accent2);}
+  .lane-label.optional{color:var(--muted);}
+  .lane-track{flex:1;display:flex;align-items:center;gap:0;background:color-mix(in srgb, var(--strong) 2%, transparent);border-radius:12px;padding:10px 14px;border:1px dashed color-mix(in srgb, var(--muted) 22%, transparent);}
+
+  .section-slide{align-items:center;justify-content:center;text-align:center;background:radial-gradient(ellipse at 50% 40%, var(--section-1) 0%, var(--section-2) 75%);}
+  .section-slide .num{font-size:15px;color:var(--accent);font-weight:800;letter-spacing:.2em;margin-bottom:18px;}
+  .section-slide h1{font-size:52px;}
+  .section-slide .subtitle{font-size:20px;max-width:760px;}
+
+  .title-slide{align-items:center;justify-content:center;text-align:center;}
+  .title-slide h1{font-size:58px;}
+  .title-slide h1 .grad{background:linear-gradient(90deg,var(--grad-1),var(--grad-2));-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .title-slide .logo-row{display:flex;gap:12px;margin-bottom:26px;}
+
+  .img-wrap{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;}
+  .img-wrap img{max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;border:1px solid var(--card-border);background:var(--img-bg);}
+  .img-wrap svg{max-width:100%;max-height:100%;height:auto;}
+  .img-placeholder{flex:1;align-self:stretch;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;border:2px dashed var(--card-border);border-radius:10px;color:var(--muted);font-size:15px;}
+  .caption{text-align:center;color:var(--muted);font-size:15px;margin-top:10px;}
+
+  .list-check li{list-style:none;position:relative;padding-left:26px;}
+  .list-check li:before{content:"✓";position:absolute;left:0;color:var(--accent);font-weight:800;}
+  .list-todo li{list-style:none;position:relative;padding-left:26px;}
+  .list-todo li:before{content:"→";position:absolute;left:0;color:var(--accent2);font-weight:800;}
+  .list-x li{list-style:none;position:relative;padding-left:26px;}
+  .list-x li:before{content:"✕";position:absolute;left:0;color:var(--bad);font-weight:800;}
+
+  /* Speaker notes: add <aside class="notes">…</aside> anywhere in a slide;
+     invisible until the presenter presses N (and always excluded from
+     screenshots/PDF unless toggled). */
+  .notes{display:none;}
+  .deck.show-notes .slide.active .notes{display:block;position:absolute;left:24px;right:24px;bottom:76px;background:color-mix(in srgb, var(--code-bg) 92%, transparent);border:1px solid var(--card-border);border-radius:10px;padding:12px 16px;font-size:14px;line-height:1.5;color:var(--muted);z-index:5;}
+  /* Overview grid: Esc toggles, #overview deep-links. Uses zoom so the
+     layout box scales with the render (supported in all evergreen browsers). */
+  .deck.overview{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:16px;overflow-y:auto;align-content:start;}
+  .deck.overview .slide{position:relative;inset:auto;zoom:0.2266;opacity:1;visibility:visible;transition:none;cursor:pointer;border:2px solid var(--card-border);border-radius:18px;}
+
+  /* HUD / navigation: do not remove; every slide relies on the JS below */
+  .progress{position:fixed;top:0;left:0;height:4px;background:var(--accent);z-index:50;transition:width .2s ease;box-shadow:0 0 12px color-mix(in srgb, var(--accent) 60%, transparent);}
+  .hud{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:16px;background:color-mix(in srgb, var(--bg) 85%, transparent);backdrop-filter:blur(6px);border:1px solid var(--card-border);padding:8px 14px;border-radius:999px;z-index:60;}
+  .nav-btn{background:color-mix(in srgb, var(--strong) 6%, transparent);border:1px solid var(--card-border);color:var(--fg);width:34px;height:34px;border-radius:50%;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s;}
+  .nav-btn:hover{background:color-mix(in srgb, var(--accent) 25%, transparent);}
+  .counter{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:56px;text-align:center;}
+  .hint{position:fixed;top:16px;right:20px;font-size:12px;color:var(--muted);z-index:60;opacity:.7;}
+</style>
+</head>
+<body>
+
+<div class="progress" id="progressBar"></div>
+<div class="hint">← → or click · Esc overview · N notes</div>
+
+<div class="stage">
+  <div class="deck" id="deck">
+    <!-- SLIDES START -->
+    <!-- 理論と図解を並べた1枚：共通の内容_理論と図解.md。段3の理論は、実際の推定コード（estimators.py）を引用する -->
+    <style>
+      .tf-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+      .tf-row .card{padding:5px 14px;}
+      .tf-theory h3{font-size:15px;margin:0 0 2px;}
+      .tf-theory p{font-size:13.5px;margin:0;line-height:1.5;}
+      .tf-math{font-family:'Times New Roman',serif;font-style:italic;font-size:17px !important;}
+      .tf-figure{display:flex;align-items:center;}
+      .tf-figure svg{width:100%;height:72px;display:block;}
+      .tf-figure text{font-family:var(--font);font-size:13px;fill:var(--text);}
+      .tf-figure text.tf-muted{fill:var(--muted);font-size:12px;}
+      .tf-figure text.tf-on{fill:#fff;}
+      .tf-figure text.tf-warn{fill:var(--warn);font-weight:700;}
+      .tf-code{font-size:11px !important;line-height:1.4 !important;padding:6px 10px !important;margin:2px 0 0 !important;}
+    </style>
+    <section class="slide">
+      <div class="kicker">Sobol感度解析：理論と図解 · sobol-sensitivity-analyzer main · 55f445a</div>
+      <h2 style="font-size:26px;margin-bottom:4px;">理論（左）と図解（右）を段ごとに対応させて読む</h2>
+      <div class="body" style="gap:5px;">
+        <!-- 段1 -->
+        <div class="tf-row">
+          <div class="card tf-theory"><h3>① 分散分解（入力が独立のとき）</h3>
+            <p class="tf-math">V(Y) = Σ V<sub>i</sub> + Σ V<sub>ij</sub> + … + V<sub>12…d</sub></p>
+            <p>V<sub>i</sub> = V(E[Y | X<sub>i</sub>]) は単独の分、V<sub>ij</sub>… は組み合わせの分（交互作用）</p></div>
+          <div class="card tf-figure"><svg viewBox="0 0 520 82" role="img" aria-label="出力の分散を V1、V2、V12、その他に区切った棒。幅は説明用。">
+            <text class="tf-muted" x="0" y="16">出力の分散 V(Y) を区切る（幅は説明用）</text>
+            <rect x="0" y="28" width="196" height="34" rx="4" fill="var(--accent)"/><text class="tf-on" x="10" y="50">V₁</text>
+            <rect x="200" y="28" width="160" height="34" rx="4" fill="var(--accent)" opacity="0.6"/><text class="tf-on" x="210" y="50">V₂</text>
+            <rect x="364" y="28" width="114" height="34" rx="4" fill="var(--warn)"/><text class="tf-on" x="374" y="50">V₁₂（交互作用）</text>
+            <rect x="482" y="28" width="38" height="34" rx="4" fill="var(--muted)"/><text class="tf-on" x="492" y="50">…</text>
+          </svg></div>
+        </div>
+        <!-- 段2 -->
+        <div class="tf-row">
+          <div class="card tf-theory"><h3>② 一次効果と総合効果</h3>
+            <p class="tf-math">S<sub>i</sub> = V<sub>i</sub> / V(Y)　S<sub>Ti</sub> = E[V(Y | X<sub>~i</sub>)] / V(Y)</p>
+            <p><b>S<sub>Ti</sub> − S<sub>i</sub> が交互作用</b>の取り分。S<sub>Ti</sub> ≈ 0 なら固定してよい</p></div>
+          <div class="card tf-figure"><svg viewBox="0 0 520 82" role="img" aria-label="Ishigami 関数の x1。一次効果 S1 0.3139 は x1 単独の分だけ、総合効果 ST1 0.5576 は x1 単独と x1×x3 の組み合わせ。">
+            <path d="M230 26 L230 16 L386 16 L386 26" fill="none" stroke="var(--fg)" stroke-width="2"/><text class="tf-muted" x="230" y="11">S₁ 0.3139（x₁ 単独）</text>
+            <rect x="0" y="30" width="226" height="22" rx="3" fill="var(--muted)" opacity="0.5"/>
+            <rect x="230" y="30" width="156" height="22" rx="3" fill="var(--accent)"/>
+            <rect x="390" y="30" width="130" height="22" rx="3" fill="var(--warn)"/><text class="tf-on" x="398" y="46">x₁ × x₃</text>
+            <path d="M230 56 L230 64 L520 64 L520 56" fill="none" stroke="var(--warn)" stroke-width="2"/>
+            <text class="tf-warn" x="230" y="77">S<tspan baseline-shift="sub" font-size="10">T1</tspan> 0.5576（差 0.2437 が交互作用）</text>
+            <text class="tf-muted" x="0" y="77">Ishigami の実際の割合</text>
+          </svg></div>
+        </div>
+        <!-- 段3 -->
+        <div class="tf-row">
+          <div class="card tf-theory"><h3>③ 推定（Saltelli 2010・Jansen 1999）</h3>
+            <div class="tag tag-existing" style="font-size:10px;padding:2px 8px;">src/sobol_sensitivity/estimators.py</div>
+            <pre class="code small tf-code" style="margin-bottom:2px;"
+                 data-src="src/sobol_sensitivity/estimators.py:68-72" data-sha256="563c3ef957cb">    variance = np.var(all_values)
+    difference = values_ab - values_a
+    first_order = np.mean(values_b * difference, axis=1) / variance
+    total_order = 0.5 * np.mean(difference**2, axis=1) / variance
+    return first_order, total_order</pre></div>
+          <div class="card tf-figure"><svg viewBox="0 0 520 82" role="img" aria-label="行列 A と B。A の2列目だけを B にした A_B^(2)。全部で N(d+2) 回の計算。">
+            <g fill="var(--muted)" opacity="0.45"><rect x="0" y="6" width="20" height="50"/><rect x="24" y="6" width="20" height="50"/><rect x="48" y="6" width="20" height="50"/></g><text x="26" y="74">A</text>
+            <g fill="var(--accent)"><rect x="92" y="6" width="20" height="50"/><rect x="116" y="6" width="20" height="50"/><rect x="140" y="6" width="20" height="50"/></g><text x="118" y="74">B</text>
+            <text class="tf-muted" x="176" y="26">2列目を入れ替え →</text>
+            <rect x="290" y="6" width="20" height="50" fill="var(--muted)" opacity="0.45"/><rect x="314" y="6" width="20" height="50" fill="var(--accent)"/><rect x="338" y="6" width="20" height="50" fill="var(--muted)" opacity="0.45"/>
+            <text x="296" y="74">A<tspan baseline-shift="sub" font-size="10">B</tspan><tspan baseline-shift="super" font-size="10">(2)</tspan></text>
+            <text x="380" y="30">values_a・values_b</text><text x="380" y="48">・values_ab</text><text x="380" y="70" font-weight="700">計 N(d+2) 回</text>
+          </svg></div>
+        </div>
+        <!-- 段4 -->
+        <div class="tf-row">
+          <div class="card tf-theory"><h3>④ 例：Ishigami 関数（N = 8192、40,960 回）</h3>
+            <p class="tf-math">Y = sin x<sub>1</sub> + 7 sin<sup>2</sup> x<sub>2</sub> + 0.1 x<sub>3</sub><sup>4</sup> sin x<sub>1</sub></p>
+            <p>x は独立に U(−π, π)。理論値との差は最大 0.0003</p></div>
+          <div class="card tf-figure"><svg viewBox="0 0 520 82" role="img" aria-label="一次効果と総合効果の推定値。x1 0.3138 と 0.5573、x2 0.4424 と 0.4424、x3 0.0001 と 0.2437。">
+            <text x="0" y="17">x₁</text><rect x="30" y="5" width="107" height="7" fill="var(--muted)" opacity="0.5"/><rect x="30" y="13" width="189" height="7" fill="var(--accent)"/><text class="tf-muted" x="228" y="20">S₁ 0.3138 ／ S<tspan baseline-shift="sub" font-size="9">T</tspan> 0.5573</text>
+            <text x="0" y="43">x₂</text><rect x="30" y="31" width="150" height="7" fill="var(--muted)" opacity="0.5"/><rect x="30" y="39" width="150" height="7" fill="var(--accent)"/><text class="tf-muted" x="190" y="46">S₁ 0.4424 ／ S<tspan baseline-shift="sub" font-size="9">T</tspan> 0.4424</text>
+            <text class="tf-warn" x="0" y="69">x₃</text><rect x="30" y="57" width="1" height="7" fill="var(--muted)"/><rect x="30" y="65" width="83" height="7" fill="var(--warn)"/><text class="tf-warn" x="122" y="72">S₁ 0.0001 ／ S<tspan baseline-shift="sub" font-size="9">T</tspan> 0.2437</text>
+            <text class="tf-muted" x="420" y="72">淡色 S₁／濃色 S<tspan baseline-shift="sub" font-size="9">T</tspan></text>
+          </svg></div>
+        </div>
+        <p class="small" style="margin:0;"><b>注意点：</b>入力の独立性（相関があると分解が一つに決まらない → Shapley 効果など）と、サンプル数（N は 2 のべき乗、N/4・N/2・N で落ち着くか）を確かめる。</p>
+        <div class="card tint-accent" style="padding:6px 16px;"><p style="margin:0;font-weight:700;">結論：x<sub>3</sub> は S<sub>1</sub> 0.0001 でも S<sub>T</sub> 0.2437。一次効果だけでは見落とすので、S<sub>Ti</sub> と並べて読む。</p></div>
+      </div>
+    </section>
+
+    <!-- SLIDES END -->
+  </div>
+</div>
+
+<div class="hud">
+  <button class="nav-btn" id="prevBtn" aria-label="Previous slide">◂</button>
+  <div class="counter"><span id="counterCur">1</span> / <span id="counterTotal">1</span></div>
+  <button class="nav-btn" id="nextBtn" aria-label="Next slide">▸</button>
+</div>
+
+<script>
+(function(){
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var total = slides.length;
+  var deck = document.getElementById('deck');
+  var progressBar = document.getElementById('progressBar');
+  var counterCur = document.getElementById('counterCur');
+  var counterTotal = document.getElementById('counterTotal');
+  counterTotal.textContent = total;
+
+  var current = 0;
+  var overview = false;
+
+  function setOverview(on){
+    overview = on;
+    deck.classList.toggle('overview', on);
+    if (on){ history.replaceState(null, '', '#overview'); }
+    else { render(); }
+  }
+
+  // click: in overview, jump to the clicked slide; otherwise advance
+  // (except on links/buttons)
+  deck.addEventListener('click', function(e){
+    if (overview){
+      var s = e.target.closest('.slide');
+      if (s){ setOverview(false); go(slides.indexOf(s)); }
+      return;
+    }
+    if (e.target.closest('a, button')) return;
+    go(current + 1);
+  });
+
+  function clamp(i){ return Math.max(0, Math.min(total - 1, i)); }
+
+  function render(){
+    slides.forEach(function(s, i){ s.classList.toggle('active', i === current); });
+    counterCur.textContent = current + 1;
+    progressBar.style.width = (((current + 1) / total) * 100) + '%';
+    history.replaceState(null, '', '#' + (current + 1));
+  }
+
+  function go(i){
+    current = clamp(i);
+    render();
+  }
+
+  document.getElementById('prevBtn').addEventListener('click', function(){ go(current - 1); });
+  document.getElementById('nextBtn').addEventListener('click', function(){ go(current + 1); });
+
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape'){ setOverview(!overview); return; }
+    if (overview) return;
+    if (['ArrowRight','ArrowDown','PageDown',' '].indexOf(e.key) > -1){ go(current + 1); e.preventDefault(); }
+    else if (['ArrowLeft','ArrowUp','PageUp'].indexOf(e.key) > -1){ go(current - 1); e.preventDefault(); }
+    else if (e.key === 'Home'){ go(0); }
+    else if (e.key === 'End'){ go(total - 1); }
+    else if (e.key === 'n' || e.key === 'N'){ deck.classList.toggle('show-notes'); }
+  });
+
+  function initFromHash(){
+    if ((location.hash || '') === '#overview'){ setOverview(true); return; }
+    var h = parseInt((location.hash || '').replace('#',''), 10);
+    current = isNaN(h) ? 0 : clamp(h - 1);
+    render();
+  }
+  window.addEventListener('hashchange', initFromHash);
+
+  function scaleDeck(){
+    var sw = window.innerWidth / 1280;
+    var sh = window.innerHeight / 720;
+    var scale = Math.min(sw, sh, 1.3);
+    deck.style.transform = 'scale(' + scale + ')';
+  }
+  window.addEventListener('resize', scaleDeck);
+
+  initFromHash();
+  scaleDeck();
+})();
+</script>
+
+</body>
+</html>

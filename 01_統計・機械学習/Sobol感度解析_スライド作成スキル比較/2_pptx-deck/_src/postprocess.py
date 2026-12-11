@@ -6,6 +6,7 @@
 4. DEFLATE で再圧縮する（pptxgenjs は無圧縮で書き出す）
 
 実行: python3 postprocess.py（build_deck.js の後）
+      1枚版は python3 postprocess.py Sobol感度解析_1枚_pptx-deck（build_one_slide.js の後）
 """
 
 import re
@@ -14,8 +15,10 @@ import zipfile
 from pathlib import Path
 
 DECK_DIR = Path(__file__).resolve().parent.parent
-BUILDING_PATH = DECK_DIR / "Sobol感度解析とは_pptx-deck.building.pptx"
-FINAL_PATH = DECK_DIR / "Sobol感度解析とは_pptx-deck.pptx"
+# 引数でファイル名（拡張子なし）を渡すと、6枚版以外（1枚版など）にも使える
+BASE_NAME = sys.argv[1] if len(sys.argv) > 1 else "Sobol感度解析とは_pptx-deck"
+BUILDING_PATH = DECK_DIR / f"{BASE_NAME}.building.pptx"
+FINAL_PATH = DECK_DIR / f"{BASE_NAME}.pptx"
 LOCK_PATH = DECK_DIR / ("~$" + FINAL_PATH.name)
 
 PARAGRAPH_PATTERN = re.compile(r"<a:p>(.*?)</a:p>", re.S)

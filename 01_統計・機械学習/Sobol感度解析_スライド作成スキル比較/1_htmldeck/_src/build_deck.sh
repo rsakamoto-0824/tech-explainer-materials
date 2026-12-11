@@ -3,29 +3,54 @@
 #   1. shell.py new で空のデッキを作る（シェル＝共通の部品・スクリプト・フォント）
 #   2. slides.html と slides.css を差し込み、STAGES と STAGE_ICON を書く
 #   3. shell.py icons でアイコンの一覧を使うものだけにそろえる
-# 実行: bash build_deck.sh
+# 実行: bash build_deck.sh（6枚版）
+#       bash build_deck.sh one（1枚版：one_slide.html・one_slide.css → sobol-one-page.html）
+#       bash build_deck.sh theory（理論と図解の1枚：theory_figure.html・theory_figure.css → sobol-theory-figure.html）
 set -euo pipefail
 
 SOURCE_DIR="$(cd "$(dirname "$0")" && pwd)"
 DECK_DIR="$(dirname "$SOURCE_DIR")"
-DECK_PATH="$DECK_DIR/sobol-variance-shares.html"
+VARIANT="${1:-six}"
 HTMLDECK="$(ls -d "$HOME"/.claude/plugins/cache/*/htmldeck/*/ | sort -V | tail -1)"
-STAGE_NAMES="['目的','仕組み','推定','例','注意点']"
-STAGE_ICONS="['i-purpose','i-mechanism','i-estimate','i-example','i-caution']"
-ICON_SET="purpose=target,mechanism=split,estimate=git-branch,example=chart-column,caution=triangle-alert,source=file-text"
+if [ "$VARIANT" = "theory" ]; then
+  DECK_PATH="$DECK_DIR/sobol-theory-figure.html"
+  SLIDES_FILE="theory_figure.html"
+  CSS_FILE="theory_figure.css"
+  DECK_TITLE="Sobol感度解析：理論と図解"
+  STAGE_NAMES="['理論と図解']"
+  STAGE_ICONS="['i-overview']"
+  ICON_SET="overview=split,source=file-text"
+elif [ "$VARIANT" = "one" ]; then
+  DECK_PATH="$DECK_DIR/sobol-one-page.html"
+  SLIDES_FILE="one_slide.html"
+  CSS_FILE="one_slide.css"
+  DECK_TITLE="Sobol感度解析を1枚で"
+  STAGE_NAMES="['全体像']"
+  STAGE_ICONS="['i-overview']"
+  ICON_SET="overview=split,source=file-text"
+else
+  DECK_PATH="$DECK_DIR/sobol-variance-shares.html"
+  SLIDES_FILE="slides.html"
+  CSS_FILE="slides.css"
+  DECK_TITLE="Sobol感度解析とは"
+  STAGE_NAMES="['目的','仕組み','推定','例','注意点']"
+  STAGE_ICONS="['i-purpose','i-mechanism','i-estimate','i-example','i-caution']"
+  ICON_SET="purpose=target,mechanism=split,estimate=git-branch,example=chart-column,caution=triangle-alert,source=file-text"
+fi
 
 rm -f "$DECK_PATH"
 python3 "$HTMLDECK/tools/deck/shell.py" new "$DECK_PATH" \
-  --title "Sobol感度解析とは" --subtitle "技術解説資料 · htmldeck で作成 · 2026-12-11" >/dev/null
+  --title "$DECK_TITLE" --subtitle "技術解説資料 · htmldeck で作成 · 2026-12-11" >/dev/null
 
-python3 - "$DECK_PATH" "$SOURCE_DIR" "$STAGE_NAMES" "$STAGE_ICONS" <<'PY'
+python3 - "$DECK_PATH" "$SOURCE_DIR" "$STAGE_NAMES" "$STAGE_ICONS" "$SLIDES_FILE" "$CSS_FILE" <<'PY'
 import sys
 from pathlib import Path
 
 deck_path, source_dir, stage_names, stage_icons = sys.argv[1], Path(sys.argv[2]), sys.argv[3], sys.argv[4]
+slides_file, css_file = sys.argv[5], sys.argv[6]
 deck = Path(deck_path).read_text(encoding="utf-8")
-slides = (source_dir / "slides.html").read_text(encoding="utf-8")
-css = (source_dir / "slides.css").read_text(encoding="utf-8")
+slides = (source_dir / slides_file).read_text(encoding="utf-8")
+css = (source_dir / css_file).read_text(encoding="utf-8")
 
 def replace_once(text, old, new):
     if text.count(old) != 1:

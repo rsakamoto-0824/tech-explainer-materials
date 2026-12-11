@@ -1,0 +1,47 @@
+    <!-- 1枚版：共通の内容_1枚.md の見出し・5つの区画・結論。コードの引用は6枚版と同じ estimators.py -->
+    <section class="slide">
+      <div class="kicker">Sobol感度解析を1枚で · sobol-sensitivity-analyzer main · 55f445a</div>
+      <h2 style="font-size:30px;margin-bottom:14px;">Sobol感度解析は、出力の分散を入力ごとの取り分に分け、S<sub>Ti</sub> − S<sub>i</sub> で交互作用まで読む</h2>
+      <div class="body" style="gap:12px;">
+        <div class="cols-3">
+          <div class="card">
+            <h3 style="font-size:17px;">① 目的と分散分解</h3>
+            <p class="small" style="margin:0;">どの入力を管理すれば出力が一番安定するかを範囲全体で調べる。入力が独立なら <span style="font-family:'Times New Roman',serif;font-style:italic;">V(Y) = Σ V<sub>i</sub> + Σ V<sub>ij</sub> + …</span>（単独の分＋組み合わせの分）。</p>
+          </div>
+          <div class="card tint-accent">
+            <h3 style="font-size:17px;">② 2つの指数</h3>
+            <p class="small" style="margin:0;">一次効果 S<sub>i</sub> = V<sub>i</sub> / V(Y) は単独の取り分。総合効果 S<sub>Ti</sub> は関わる分すべて。<b>差 S<sub>Ti</sub> − S<sub>i</sub> が交互作用</b>、S<sub>Ti</sub> ≈ 0 なら固定してよい。</p>
+          </div>
+          <div class="card tint-warn">
+            <h3 style="font-size:17px;">⑤ 注意点</h3>
+            <p class="small" style="margin:0;">相関があると分解が一つに決まらない（→ Shapley 効果など）。N(d+2) 回が必要で N は 2 のべき乗。小さい指数はノイズに埋もれるので N/4・N/2・N で値が落ち着くかを見る。</p>
+          </div>
+        </div>
+        <div class="cols-2">
+          <div class="col" style="gap:8px;">
+            <h3 style="font-size:17px;margin:0;">③ 推定方法：A の i 列目を B に替えた A<sub>B</sub><sup>(i)</sup> を d 個、計 N(d+2) 回</h3>
+            <div class="tag tag-existing" style="align-self:flex-start;">src/sobol_sensitivity/estimators.py</div>
+            <pre class="code small" style="margin:0;"
+                 data-src="src/sobol_sensitivity/estimators.py:68-72" data-sha256="563c3ef957cb">    variance = np.var(all_values)
+    difference = values_ab - values_a
+    first_order = np.mean(values_b * difference, axis=1) / variance
+    total_order = 0.5 * np.mean(difference**2, axis=1) / variance
+    return first_order, total_order</pre>
+            <p class="small muted" style="margin:0;">first_order は Saltelli ほか 2010、total_order は Jansen 1999 の式。</p>
+          </div>
+          <div class="col" style="gap:8px;">
+            <h3 style="font-size:17px;margin:0;">④ 例：Ishigami 関数（N = 8192、40,960 回）</h3>
+            <table>
+              <tr><th>入力</th><th>S<sub>1</sub> 推定</th><th>S<sub>1</sub> 理論</th><th>S<sub>T</sub> 推定</th><th>S<sub>T</sub> 理論</th></tr>
+              <tr><td><code class="inline">x1</code></td><td>0.3138</td><td>0.3139</td><td>0.5573</td><td>0.5576</td></tr>
+              <tr><td><code class="inline">x2</code></td><td>0.4424</td><td>0.4424</td><td>0.4424</td><td>0.4424</td></tr>
+              <tr><td><code class="inline">x3</code></td><td><b>0.0001</b></td><td>0.0000</td><td><b>0.2437</b></td><td>0.2437</td></tr>
+            </table>
+            <p class="small muted" style="margin:0;">理論値との差は最大 0.0003（run_sobol.py check、2026-12-11）。</p>
+          </div>
+        </div>
+        <div class="card tint-accent" style="padding:10px 16px;">
+          <p style="margin:0;font-weight:700;">結論：x<sub>3</sub> は一次効果 0.0001 でも総合効果 0.2437。一次効果だけでは見落とすので、S<sub>Ti</sub> と並べて読む。</p>
+        </div>
+      </div>
+    </section>

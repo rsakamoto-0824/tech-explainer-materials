@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SHAP：理論と図解</title>
+<!--
+  frontend-design スキルの手順（計画 → 見直し → 作る → 自己批評）で作った「SHAP：理論と図解を並べた1枚」。
+  計画は同じフォルダの デザイン計画.md。内容は ../共通の内容.md、数値は ../_src/shap_values.json。
+  外部の読み込みはなし（Mac の標準フォントだけで表示する）。
+-->
+<style>
+:root {
+  --grid-paper: #EDF0F3;
+  --grid-line: #DCE1E7;
+  --ink: #17233A;
+  --ink-soft: #3A4458;
+  --input-one: #3B4FA0;
+  --input-two: #C08A1E;
+  --interaction: #A8336E;
+  --guide: #8A94A3;
+  --panel: #FFFFFF;
+  --slide-width: 1280px;
+  --slide-height: 720px;
+  --row-height: 122px;
+  --display-font: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", serif;
+  --body-font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+  --math-font: "Times New Roman", "STIX Two Text", serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: #2B3445; overflow: hidden; }
+body { font-family: var(--body-font); color: var(--ink); }
+
+.stage {
+  position: absolute; top: 50%; left: 50%;
+  width: var(--slide-width); height: var(--slide-height);
+  transform-origin: center center;
+  padding: 24px 56px 0 56px;
+  background-color: var(--grid-paper);
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.claim { font-family: var(--display-font); font-weight: 600; font-size: 30px; line-height: 1.3; }
+.claim small { font-family: var(--body-font); font-weight: 400; font-size: 14px; color: var(--guide); margin-left: 14px; }
+
+.math { font-family: var(--math-font); font-style: italic; white-space: nowrap; }
+.math sub, .math sup { font-size: 0.68em; }
+
+.column-heads { display: grid; grid-template-columns: 1fr 40px 1fr; margin-top: 12px; font-size: 14px; color: var(--guide); letter-spacing: 0.08em; }
+.column-heads span:last-child { padding-left: 14px; }
+
+.rows { display: grid; gap: 8px; margin-top: 6px; }
+.row { display: grid; grid-template-columns: 1fr 40px 1fr; height: var(--row-height); }
+.theory { padding: 10px 6px 0 0; }
+.theory h2 { font-family: var(--display-font); font-size: 18px; margin-bottom: 4px; }
+.theory .formula { font-family: var(--math-font); font-style: italic; font-size: 21px; line-height: 1.35; }
+.theory .formula sub, .theory .formula sup { font-size: 0.66em; }
+.theory p { font-size: 14px; line-height: 1.55; color: var(--ink-soft); }
+.hinge { position: relative; display: flex; align-items: center; justify-content: center; }
+.hinge::before { content: ""; position: absolute; top: 12px; bottom: 12px; left: 50%; width: 3px; transform: translateX(-50%); background: var(--hinge-color, var(--ink)); }
+.hinge b { position: relative; width: 28px; height: 28px; border-radius: 50%; background: var(--hinge-color, var(--ink)); color: #fff; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+.figure { background: var(--panel); border: 1px solid var(--grid-line); padding: 6px 14px; }
+.figure svg { width: 100%; height: 100%; display: block; }
+.figure text { font-family: var(--body-font); font-size: 14px; fill: var(--ink); }
+.figure text.note { fill: var(--guide); font-size: 13px; }
+.figure text.on-bar { fill: #fff; font-weight: 700; }
+.figure text.emphasis { fill: var(--interaction); font-weight: 700; }
+
+.caution { margin-top: 10px; font-size: 14px; color: var(--ink-soft); }
+.caution b { color: var(--interaction); }
+.bottom-line { position: absolute; left: 56px; right: 56px; bottom: 18px; font-family: var(--display-font); font-size: 20px; font-weight: 600; border-left: 6px solid var(--interaction); padding-left: 14px; }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <h1 class="claim">SHAP：1件の予測を「平均からのずれ」として入力ごとの寄与に分ける<small>例：Ishigami 関数の1点</small></h1>
+  <div class="column-heads"><span>理論（式・定義）</span><span></span><span>図解　x = (π/2, π/2, π)、平均 E[f] = 3.5、予測 f(x) = 17.7409</span></div>
+
+  <div class="rows">
+    <!-- 段1：Shapley 値の定義 -->
+    <div class="row" style="--hinge-color: var(--ink)">
+      <div class="theory">
+        <h2>Shapley 値の定義</h2>
+        <p class="formula">φ<sub>i</sub> = Σ<sub>S⊆F∖i</sub> |S|!(d−|S|−1)!/d! · [v(S∪i) − v(S)]</p>
+        <p><span class="math">v(S) = E[f(x<sub>S</sub>, X<sub>~S</sub>)]</span>。入力 i を後から加えたときの増え方を、加える順番すべてで平均する</p>
+      </div>
+      <div class="hinge"><b>1</b></div>
+      <div class="figure">
+        <svg viewBox="0 0 560 96" role="img" aria-label="入力が3つのとき、x1 を加える前にいる仲間 S と重み。空集合 1/3、x2 だけ 1/6、x3 だけ 1/6、x2 と x3 1/3。">
+          <text class="note" x="0" y="16">d = 3 で x₁ を加えるとき：前にいる仲間 S と重み（幅＝重み）</text>
+          <rect x="0" y="28" width="183" height="38" fill="var(--ink)"/><text class="on-bar" x="10" y="52">∅　1/3</text>
+          <rect x="187" y="28" width="90" height="38" fill="var(--guide)"/><text class="on-bar" x="195" y="52">{x₂} 1/6</text>
+          <rect x="281" y="28" width="90" height="38" fill="var(--guide)"/><text class="on-bar" x="289" y="52">{x₃} 1/6</text>
+          <rect x="375" y="28" width="185" height="38" fill="var(--ink)"/><text class="on-bar" x="385" y="52">{x₂, x₃}　1/3</text>
+          <text class="note" x="0" y="88">それぞれで「x₁ を加えた増え方」を測り、重みで平均する</text>
+        </svg>
+      </div>
+    </div>
+
+    <!-- 段2：加法性（滝グラフ） -->
+    <div class="row" style="--hinge-color: var(--input-one)">
+      <div class="theory">
+        <h2>加法性：寄与を足すと予測になる</h2>
+        <p class="formula">f(x) = E[f(X)] + Σ φ<sub>i</sub></p>
+        <p>17.7409 = 3.5 ＋ 3.5000（x₂）＋ 3.8964（x₃）＋ 6.8445（x₁）</p>
+      </div>
+      <div class="hinge"><b>2</b></div>
+      <div class="figure">
+        <svg viewBox="0 0 560 96" role="img" aria-label="滝グラフ。平均 3.5 から始まり、x2 で 3.5、x3 で 3.8964、x1 で 6.8445 を足して、予測 17.7409 に届く。">
+          <!-- 1 単位を 24px で描く（17.7409 → 426px） -->
+          <rect x="0" y="4" width="84" height="14" fill="var(--guide)"/><text x="90" y="16" class="note">平均 3.5</text>
+          <rect x="84" y="23" width="84" height="14" fill="var(--input-two)"/><text x="174" y="35">x₂ ＋3.50</text>
+          <rect x="168" y="42" width="93.5" height="14" fill="var(--interaction)"/><text x="267" y="54" class="emphasis">x₃ ＋3.90</text>
+          <rect x="261.5" y="61" width="164.3" height="14" fill="var(--input-one)"/><text x="432" y="73">x₁ ＋6.84</text>
+          <line x1="0" y1="86" x2="426" y2="86" stroke="var(--ink)" stroke-width="3"/>
+          <line x1="426" y1="80" x2="426" y2="92" stroke="var(--ink)" stroke-width="3"/>
+          <text x="434" y="92" font-weight="700">予測 17.74</text>
+        </svg>
+      </div>
+    </div>
+
+    <!-- 段3：組み合わせの分け方 -->
+    <div class="row" style="--hinge-color: var(--interaction)">
+      <div class="theory">
+        <h2>組み合わせ（交互作用）の項は2人で分ける</h2>
+        <p class="formula">0.1 x<sub>3</sub><sup>4</sup> sin x<sub>1</sub><span style="font-family:var(--body-font);font-style:normal;font-size:15px;">　を x₁ と x₃ で分ける</span></p>
+        <p><span class="math">φ<sub>1</sub></span> = 単独 1.0000 ＋ 取り分 5.8445、<span class="math">φ<sub>3</sub></span> = 取り分 3.8964（単独の項はない）</p>
+      </div>
+      <div class="hinge"><b>3</b></div>
+      <div class="figure">
+        <svg viewBox="0 0 560 96" role="img" aria-label="x1 の寄与 6.8445 は単独の項 1.0 と組み合わせの取り分 5.8445、x3 の寄与 3.8964 はすべて組み合わせの取り分。">
+          <!-- 1 単位を 48px で描く -->
+          <text x="0" y="24">x₁</text>
+          <rect x="34" y="10" width="48" height="20" fill="var(--input-one)"/>
+          <rect x="82" y="10" width="280.5" height="20" fill="var(--interaction)"/>
+          <text x="370" y="25">6.84</text>
+          <text x="0" y="58" class="emphasis">x₃</text>
+          <rect x="34" y="44" width="187" height="20" fill="var(--interaction)"/>
+          <text x="229" y="59" class="emphasis">3.90</text>
+          <rect x="420" y="12" width="12" height="12" fill="var(--input-one)"/><text x="438" y="23" class="note">単独の項</text>
+          <rect x="420" y="32" width="12" height="12" fill="var(--interaction)"/><text x="438" y="43" class="note">組み合わせ</text>
+          <text class="note" x="0" y="90">x₃ は単独では平均を動かさない（Sobol の S₃ ≈ 0）が、この点では ＋3.90</text>
+        </svg>
+      </div>
+    </div>
+
+    <!-- 段4：計算方法と注意点 -->
+    <div class="row" style="--hinge-color: var(--input-two)">
+      <div class="theory">
+        <h2>計算方法と注意点</h2>
+        <p>部分集合は <span class="math">2<sup>d</sup></span> 通り → KernelSHAP（近似）・TreeSHAP（木で厳密）</p>
+        <p>背景データと入力の相関で値が変わる。寄与の分け方であって因果ではない</p>
+      </div>
+      <div class="hinge"><b>4</b></div>
+      <div class="figure">
+        <svg viewBox="0 0 560 96" role="img" aria-label="入力の数 d と部分集合の数。d=3 で 8、d=10 で 1024、d=20 で約105万、d=30 で約10.7億。長さは対数。">
+          <text x="0" y="17">d = 3</text><rect x="64" y="6" width="30" height="12" fill="var(--input-one)"/><text x="102" y="17" class="note">8</text>
+          <text x="0" y="40">d = 10</text><rect x="64" y="29" width="100" height="12" fill="var(--input-one)"/><text x="172" y="40" class="note">1,024</text>
+          <text x="0" y="63">d = 20</text><rect x="64" y="52" width="200" height="12" fill="var(--input-two)"/><text x="272" y="63" class="note">約105万</text>
+          <text x="0" y="86">d = 30</text><rect x="64" y="75" width="300" height="12" fill="var(--interaction)"/><text x="372" y="86" class="emphasis">約10.7億</text>
+          <text x="560" y="17" class="note" text-anchor="end">部分集合の数（長さは対数）</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <p class="caution"><b>計算</b>　v(S) は介入型（残りの入力を U(−π, π) で平均）。期待値を式で厳密に計算し、背景データ200万件で計算し直した値との差は最大 0.0036。</p>
+  <p class="bottom-line">SHAP は1件の予測を入力ごとの寄与に分け、その合計は「予測 − 平均」にぴったり一致する。</p>
+</div>
+<script>
+  // 画面の大きさに合わせて 1280×720 の1枚を拡大・縮小する
+  const stage = document.getElementById("stage");
+  function fitStage() {
+    const scale = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    stage.style.transform = "translate(-50%, -50%) scale(" + scale + ")";
+  }
+  window.addEventListener("resize", fitStage);
+  fitStage();
+</script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+    <!-- 理論と図解を並べた1枚：共通の内容_理論と図解.md。段3の理論は、実際の推定コード（estimators.py）を引用する -->
+    <style>
+      .tf-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+      .tf-row .card{padding:5px 14px;}
+      .tf-theory h3{font-size:15px;margin:0 0 2px;}
+      .tf-theory p{font-size:13.5px;margin:0;line-height:1.5;}
+      .tf-math{font-family:'Times New Roman',serif;font-style:italic;font-size:17px !important;}
+      .tf-figure{display:flex;align-items:center;}
+      .tf-figure svg{width:100%;height:72px;display:block;}
+      .tf-figure text{font-family:var(--font);font-size:13px;fill:var(--text);}
+      .tf-figure text.tf-muted{fill:var(--muted);font-size:12px;}
+      .tf-figure text.tf-on{fill:#fff;}
+      .tf-figure text.tf-warn{fill:var(--warn);font-weight:700;}
+      .tf-code{font-size:11px !important;line-height:1.4 !important;padding:6px 10px !important;margin:2px 0 0 !important;}
+    </style>
+    <section class="slide">
+      <div class="kicker">Sobol感度解析：理論と図解 · sobol-sensitivity-analyzer main · 55f445a</div>
+      <h2 style="font-size:26px;margin-bottom:4px;">理論（左）と図解（右）を段ごとに対応させて読む</h2>
+      <div class="body" style="gap:5px;">
+        <!-- 段1 -->
+        <div class="tf-row">
+          <div class="card tf-theory"><h3>① 分散分解（入力が独立のとき）</h3>
+            <p class="tf-math">V(Y) = Σ V<sub>i</sub> + Σ V<sub>ij</sub> + … + V<sub>12…d</sub></p>
+            <p>V<sub>i</sub> = V(E[Y | X<sub>i</sub>]) は単独の分、V<sub>ij</sub>… は組み合わせの分（交互作用）</p></div>
+          <div class="card tf-figure"><svg viewBox="0 0 520 82" role="img" aria-label="出力の分散を V1、V2、V12、その他に区切った棒。幅は説明用。">
+            <text class="tf-muted" x="0" y="16">出力の分散 V(Y) を区切る（幅は説明用）</text>
+            <rect x="0" y="28" width="196" height="34" rx="4" fill="var(--accent)"/><text class="tf-on" x="10" y="50">V₁</text>
+            <rect x="200" y="28" width="160" height="34" rx="4" fill="var(--accent)" opacity="0.6"/><text class="tf-on" x="210" y="50">V₂</text>
+            <rect x="364" y="28" width="114" height="34" rx="4" fill="var(--warn)"/><text class="tf-on" x="374" y="50">V₁₂（交互作用）</text>
+            <rect x="482" y="28" width="38" height="34" rx="4" fill="var(--muted)"/><text class="tf-on" x="492" y="50">…</text>
+          </svg></div>
+        </div>
+        <!-- 段2 -->
+        <div class="tf-row">
+          <div class="card tf-theory"><h3>② 一次効果と総合効果</h3>
+            <p class="tf-math">S<sub>i</sub> = V<sub>i</sub> / V(Y)　S<sub>Ti</sub> = E[V(Y | X<sub>~i</sub>)] / V(Y)</p>
+            <p><b>S<sub>Ti</sub> − S<sub>i</sub> が交互作用</b>の取り分。S<sub>Ti</sub> ≈ 0 なら固定してよい</p></div>
+          <div class="card tf-figure"><svg viewBox="0 0 520 82" role="img" aria-label="Ishigami 関数の x1。一次効果 S1 0.3139 は x1 単独の分だけ、総合効果 ST1 0.5576 は x1 単独と x1×x3 の組み合わせ。">
+            <path d="M230 26 L230 16 L386 16 L386 26" fill="none" stroke="var(--fg)" stroke-width="2"/><text class="tf-muted" x="230" y="11">S₁ 0.3139（x₁ 単独）</text>
+            <rect x="0" y="30" width="226" height="22" rx="3" fill="var(--muted)" opacity="0.5"/>
+            <rect x="230" y="30" width="156" height="22" rx="3" fill="var(--accent)"/>
+            <rect x="390" y="30" width="130" height="22" rx="3" fill="var(--warn)"/><text class="tf-on" x="398" y="46">x₁ × x₃</text>
+            <path d="M230 56 L230 64 L520 64 L520 56" fill="none" stroke="var(--warn)" stroke-width="2"/>
+            <text class="tf-warn" x="230" y="77">S<tspan baseline-shift="sub" font-size="10">T1</tspan> 0.5576（差 0.2437 が交互作用）</text>
+            <text class="tf-muted" x="0" y="77">Ishigami の実際の割合</text>
+          </svg></div>
+        </div>
+        <!-- 段3 -->
+        <div class="tf-row">
+          <div class="card tf-theory"><h3>③ 推定（Saltelli 2010・Jansen 1999）</h3>
+            <div class="tag tag-existing" style="font-size:10px;padding:2px 8px;">src/sobol_sensitivity/estimators.py</div>
+            <pre class="code small tf-code" style="margin-bottom:2px;"
+                 data-src="src/sobol_sensitivity/estimators.py:68-72" data-sha256="563c3ef957cb">    variance = np.var(all_values)
+    difference = values_ab - values_a
+    first_order = np.mean(values_b * difference, axis=1) / variance
+    total_order = 0.5 * np.mean(difference**2, axis=1) / variance
+    return first_order, total_order</pre></div>
+          <div class="card tf-figure"><svg viewBox="0 0 520 82" role="img" aria-label="行列 A と B。A の2列目だけを B にした A_B^(2)。全部で N(d+2) 回の計算。">
+            <g fill="var(--muted)" opacity="0.45"><rect x="0" y="6" width="20" height="50"/><rect x="24" y="6" width="20" height="50"/><rect x="48" y="6" width="20" height="50"/></g><text x="26" y="74">A</text>
+            <g fill="var(--accent)"><rect x="92" y="6" width="20" height="50"/><rect x="116" y="6" width="20" height="50"/><rect x="140" y="6" width="20" height="50"/></g><text x="118" y="74">B</text>
+            <text class="tf-muted" x="176" y="26">2列目を入れ替え →</text>
+            <rect x="290" y="6" width="20" height="50" fill="var(--muted)" opacity="0.45"/><rect x="314" y="6" width="20" height="50" fill="var(--accent)"/><rect x="338" y="6" width="20" height="50" fill="var(--muted)" opacity="0.45"/>
+            <text x="296" y="74">A<tspan baseline-shift="sub" font-size="10">B</tspan><tspan baseline-shift="super" font-size="10">(2)</tspan></text>
+            <text x="380" y="30">values_a・values_b</text><text x="380" y="48">・values_ab</text><text x="380" y="70" font-weight="700">計 N(d+2) 回</text>
+          </svg></div>
+        </div>
+        <!-- 段4 -->
+        <div class="tf-row">
+          <div class="card tf-theory"><h3>④ 例：Ishigami 関数（N = 8192、40,960 回）</h3>
+            <p class="tf-math">Y = sin x<sub>1</sub> + 7 sin<sup>2</sup> x<sub>2</sub> + 0.1 x<sub>3</sub><sup>4</sup> sin x<sub>1</sub></p>
+            <p>x は独立に U(−π, π)。理論値との差は最大 0.0003</p></div>
+          <div class="card tf-figure"><svg viewBox="0 0 520 82" role="img" aria-label="一次効果と総合効果の推定値。x1 0.3138 と 0.5573、x2 0.4424 と 0.4424、x3 0.0001 と 0.2437。">
+            <text x="0" y="17">x₁</text><rect x="30" y="5" width="107" height="7" fill="var(--muted)" opacity="0.5"/><rect x="30" y="13" width="189" height="7" fill="var(--accent)"/><text class="tf-muted" x="228" y="20">S₁ 0.3138 ／ S<tspan baseline-shift="sub" font-size="9">T</tspan> 0.5573</text>
+            <text x="0" y="43">x₂</text><rect x="30" y="31" width="150" height="7" fill="var(--muted)" opacity="0.5"/><rect x="30" y="39" width="150" height="7" fill="var(--accent)"/><text class="tf-muted" x="190" y="46">S₁ 0.4424 ／ S<tspan baseline-shift="sub" font-size="9">T</tspan> 0.4424</text>
+            <text class="tf-warn" x="0" y="69">x₃</text><rect x="30" y="57" width="1" height="7" fill="var(--muted)"/><rect x="30" y="65" width="83" height="7" fill="var(--warn)"/><text class="tf-warn" x="122" y="72">S₁ 0.0001 ／ S<tspan baseline-shift="sub" font-size="9">T</tspan> 0.2437</text>
+            <text class="tf-muted" x="420" y="72">淡色 S₁／濃色 S<tspan baseline-shift="sub" font-size="9">T</tspan></text>
+          </svg></div>
+        </div>
+        <p class="small" style="margin:0;"><b>注意点：</b>入力の独立性（相関があると分解が一つに決まらない → Shapley 効果など）と、サンプル数（N は 2 のべき乗、N/4・N/2・N で落ち着くか）を確かめる。</p>
+        <div class="card tint-accent" style="padding:6px 16px;"><p style="margin:0;font-weight:700;">結論：x<sub>3</sub> は S<sub>1</sub> 0.0001 でも S<sub>T</sub> 0.2437。一次効果だけでは見落とすので、S<sub>Ti</sub> と並べて読む。</p></div>
+      </div>
+    </section>
