@@ -1,9 +1,12 @@
-"""スライドに埋め込む短い動画: 下地の膜厚が変わると反射光の位相・強度が変わり、線幅が変わる様子。
+"""スライドに埋め込む約30秒の動画: 積層の各界面で反射した光と入射光が重なって合成波（定在波）をつくり、
+下地（SiN）の膜厚・屈折率が変わると合成波が変わってレジストパターン幅が変わる様子。
 
-前半は NSG 膜厚、後半は SiN 膜厚を動かす。左に断面と光の波、右上に下地からの反射（位相と強度）、
-右下にリソシミュの線幅を描く。thinfilm.py と同じ物理モデル（デモ用の仮定値）で計算する。
+見た目は暗い背景に光る波を描く映像風。thinfilm.py と同じ物理モデル（デモ用の仮定値）で計算する。
+左: 積層の断面（レジストは底部だけ）。入射光、反射①〜④、多重反射の残り、合成した反射光を別々の波で描き、
+    背景に入射光と反射光が重なった光の強さ（定在波）を光の帯で描く。
+右上: 反射光の足し合わせ（矢印＝強さと位相）。右下: レジストパターンの断面と線幅。
 
-出力: media/underlayer_interference.mp4 と、動画の表紙画像 media/underlayer_interference_cover.png
+出力: media/underlayer_interference.mp4 と、表紙画像 media/underlayer_interference_cover.png
 """
 
 from pathlib import Path
@@ -14,7 +17,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 from matplotlib.animation import FFMpegWriter  # noqa: E402
-from matplotlib.patches import FancyArrowPatch, Rectangle  # noqa: E402
+from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
+from matplotlib.patches import Polygon  # noqa: E402
 
 import thinfilm as tf  # noqa: E402
 
@@ -23,269 +27,376 @@ OUT_DIR = BASE_DIR / "media"
 VIDEO_PATH = OUT_DIR / "underlayer_interference.mp4"
 COVER_PATH = OUT_DIR / "underlayer_interference_cover.png"
 
-FPS = 24
-FIG_SIZE_INCH = (12.8, 7.2)
-VIDEO_DPI = 100  # 1280 x 720
-BITRATE_KBPS = 1800
+FPS = 30
+WIDTH_PX, HEIGHT_PX = 1280, 720
+BITRATE_KBPS = 1500
 
-# 場面の秒数
-INTRO_SEC = 1.5
-NSG_SWEEP_SEC = 8.0
-SIN_SWEEP_SEC = 7.5
-OUTRO_SEC = 3.0
-WAVE_SPEED = 1.2  # 波が流れる速さ（1秒あたりの周期数）
+# 場面の区切り [秒]
+T_INCIDENT = 3.0        # 入射光が下りはじめる
+T_REFLECT = 4.6         # 反射①が現れる（以後 1.2 秒おき）
+T_COMBINE = 10.0        # 合成した反射光と定在波
+T_THICKNESS = 15.0      # SiN膜厚を動かす
+T_INDEX = 22.5          # SiN屈折率を動かす
+T_SUMMARY = 27.5        # まとめ
+T_END = 30.5
+REFLECT_INTERVAL = 1.2
+REVEAL_SEC = 1.1
+WAVE_CYCLES_PER_SEC = 0.8
 
-NSG_RANGE = (tf.NOMINAL["t_NSG"] - 18, tf.NOMINAL["t_NSG"] + 18)
-SIN_RANGE = (tf.NOMINAL["t_SiN"] - 6, tf.NOMINAL["t_SiN"] + 6)
-NSG_DURING_SIN = tf.NOMINAL["t_NSG"] + 10
+SIN_T_SWING_NM = 8.0
+SIN_N_SWING = 0.12
 
-NAVY = "#22223B"
-SUB = "#4A4E69"
-MUTED = "#6C6F7F"
-GRID = "#DADDE6"
-TEAL = "#2A9D8F"
-CORAL = "#E76F51"
-PURPLE = "#8D6A9F"
-GOLD = "#E9C46A"
-LAYER_COLORS = {"レジスト": "#F6E7C1", "NSG": "#CFE8F3", "SiN": "#D9CBE6", "熱酸化膜": "#E3F1E6", "Si基板": "#B8BCC8"}
-OX_DISPLAY_SCALE = 3.0  # 熱酸化膜は薄いので表示だけ厚くする
-RESIST_SHOWN_NM = 650.0  # レジストは厚いので底部だけ描く
+# 色（暗い背景に光る線）
+BG_INNER, BG_OUTER = "#1A1D29", "#040509"
+TEXT = "#E8EAF2"
+TEXT_SUB = "#8A90A6"
+INCIDENT_COLOR = "#9DB4FF"
+COMPONENT_COLORS = ["#F2C46D", "#C38CFF", "#4FD8C8", "#6E9BFF"]  # 反射①〜④
+MULTIPLE_COLOR = "#8A90A6"
+TOTAL_COLOR = "#FFFFFF"
+CD_COLOR = "#FFB59C"
+LAYER_FACE = {"resist": "#141826", "NSG": "#22324A", "SiN": "#3A2C5C", "OX": "#24443F", "Si": "#3E434F"}
+SIN_HIGHLIGHT = "#7B5CD6"
+STANDING_CMAP = LinearSegmentedColormap.from_list("standing", ["#0A0C16", "#2A2470", "#6F84F0", "#F4F6FF"])
 
-plt.rcParams.update({"font.family": "Hiragino Sans", "font.size": 13})
+# 断面の配置（画面の座標 [px]、左下が原点）
+FACE_LEFT, FACE_RIGHT = 70.0, 690.0
+FACE_TOP, STACK_BOTTOM = 640.0, 100.0
+DEPTH_DX, DEPTH_DY = 58.0, 32.0
+RESIST_SHOWN_NM = 520.0
+OX_DISPLAY_SCALE = 3.0         # 熱酸化膜は薄いので表示だけ厚くする
+SIN_CHANGE_DISPLAY_SCALE = 3.0  # SiN膜厚の変化は見やすく誇張する
+SI_SHOWN_NM = 50.0
+LANE_X = {"incident": 140.0, "components": [250.0, 340.0, 430.0, 520.0], "multiple": 590.0, "total": 650.0}
+WAVE_AMPLITUDE_PX = 30.0
+AMPLITUDE_COMPRESS = 0.6  # 反射光の振幅は |r|^0.6 で圧縮して表示（小さい反射①も見えるように）
 
+PHASOR_ORIGIN = (905.0, 520.0)
+PHASOR_SCALE_PX = 250.0
+PATTERN_CENTER_X, PATTERN_BASE_Y = 1102.0, 150.0
+PATTERN_NOMINAL_WIDTH_PX = 190.0
+PATTERN_HEIGHT_PX = 90.0
+PATTERN_EXAGGERATION_PX_PER_NM = 8.0
 
-def state_at(time_sec):
-    """時刻から (NSG膜厚, SiN膜厚, 場面) を返す。"""
-    t1 = INTRO_SEC
-    t2 = t1 + NSG_SWEEP_SEC
-    t3 = t2 + SIN_SWEEP_SEC
-    nominal_nsg, nominal_sin = tf.NOMINAL["t_NSG"], tf.NOMINAL["t_SiN"]
-    if time_sec < t1:
-        return nominal_nsg, nominal_sin, "intro"
-    if time_sec < t2:
-        u = (time_sec - t1) / NSG_SWEEP_SEC
-        # 公称 → 厚い側 → 薄い側 → 公称 の順に動かす
-        offset = np.sin(2 * np.pi * u) * (NSG_RANGE[1] - nominal_nsg)
-        return nominal_nsg + offset, nominal_sin, "nsg"
-    if time_sec < t3:
-        u = (time_sec - t2) / SIN_SWEEP_SEC
-        blend = min(1.0, u / 0.12)
-        nsg = nominal_nsg + (NSG_DURING_SIN - nominal_nsg) * blend
-        offset = np.sin(2 * np.pi * u) * (SIN_RANGE[1] - nominal_sin)
-        return nsg, nominal_sin + offset, "sin"
-    return NSG_DURING_SIN, nominal_sin, "outro"
+plt.rcParams.update({"font.family": "Hiragino Sans"})
 
-
-def params_for(t_nsg, t_sin):
-    return dict(tf.NOMINAL, t_NSG=t_nsg, t_SiN=t_sin)
-
-
-def resist_amplitudes(params):
-    """レジスト上端（レジスト内）での行きの光・戻りの光の複素振幅。"""
-    fields = tf.resist_fields(params)
-    return fields["forward"], fields["backward"], fields
-
-
-CAPTIONS = {
-    "intro": ("下地積層で光が反射し、レジスト底部で「行きの光」と「戻りの光」が重なる",
-              "戻りの光の位相と強度で、レジスト底部が受け取る光の量（＝線幅）が決まる"),
-    "nsg": ("NSG膜厚が変わると、下地で反射して戻る光の「位相」が回る",
-            "底部での強め合い・弱め合いが変わり、線幅が非線形に変わる"),
-    "sin": ("SiN膜厚が変わると、戻りの光の位相と強度の「回り方」そのものが変わる",
-            "→ NSG膜厚の効き方がSiN膜厚によって変わる（交互作用）"),
-    "outro": ("線幅 ＝ 下地の膜厚・屈折率の、なめらかな非線形関数",
-              "→ 無限回微分可能なカーネル（指数2乗）のGPRで予測し、露光量をFFする"),
-}
+CAPTIONS = [
+    (0.0, "厚いレジストの下に、NSG・SiN・熱酸化膜が積み重なっている", ""),
+    (T_INCIDENT, "露光の光はレジストを通り、下地の積層へ進む", ""),
+    (T_REFLECT, "光は各界面で一部が反射し、複数の反射光がレジストへ戻る", "反射①〜④と、層の中で往復した多重反射"),
+    (T_COMBINE, "反射光を足し合わせた合成波と入射光が重なり、光の強弱の縞（定在波）ができる",
+     "レジスト底部の光の量が、パターンの幅を決める"),
+    (T_THICKNESS, "SiN膜厚が変わると、SiNより下で反射する光の位相がずれる", "→ 合成波が変わり、底部の光の量とパターン幅が変わる"),
+    (T_INDEX, "SiN屈折率が変わると、反射の強さと位相が同時に変わる", "位相 2πnd/λ の中で、膜厚と屈折率は掛け算で効く"),
+    (T_SUMMARY, "下地の膜厚・屈折率 → 反射光の位相と強さ → 合成波 → レジストパターン幅", ""),
+]
 
 
-def build_figure():
-    fig = plt.figure(figsize=FIG_SIZE_INCH, dpi=VIDEO_DPI, facecolor="white")
-    ax_stack = fig.add_axes([0.03, 0.17, 0.42, 0.72])
-    ax_phasor = fig.add_axes([0.53, 0.52, 0.20, 0.36])
-    ax_cd = fig.add_axes([0.56, 0.235, 0.40, 0.215])
-    ax_absorb = fig.add_axes([0.83, 0.535, 0.13, 0.31])
-    ax_caption = fig.add_axes([0.0, 0.0, 1.0, 0.13])
-    ax_caption.axis("off")
-    fig.text(0.03, 0.94, "下地積層による反射光の位相・強度の変化と線幅", fontsize=20, color=NAVY, weight="bold")
-    return fig, ax_stack, ax_phasor, ax_cd, ax_absorb, ax_caption
+def smooth(value):
+    """0〜1 をなめらかに（始まりと終わりをゆっくり）する。"""
+    value = float(np.clip(value, 0.0, 1.0))
+    return value * value * (3 - 2 * value)
+
+
+def fade(time_sec, start, duration=0.6):
+    return smooth((time_sec - start) / duration)
+
+
+def sin_state(time_sec):
+    """時刻から SiN の (膜厚, 屈折率) を返す。"""
+    t_nom, n_nom = tf.NOMINAL["t_SiN"], tf.NOMINAL["n_SiN"]
+    if T_THICKNESS <= time_sec < T_INDEX:
+        u = (time_sec - T_THICKNESS) / (T_INDEX - T_THICKNESS)
+        return t_nom + SIN_T_SWING_NM * np.sin(2 * np.pi * u), n_nom
+    if T_INDEX <= time_sec < T_SUMMARY:
+        u = (time_sec - T_INDEX) / (T_SUMMARY - T_INDEX)
+        return t_nom, n_nom + SIN_N_SWING * np.sin(2 * np.pi * u)
+    return t_nom, n_nom
+
+
+def glow_line(ax, x, y, color, width=1.6, alpha=1.0, zorder=5):
+    """光って見える線（太く薄い線を重ねる）。"""
+    if alpha <= 0:
+        return
+    for scale, a in ((7.0, 0.05), (3.5, 0.13), (1.0, 1.0)):
+        ax.plot(x, y, color=color, lw=width * scale, alpha=alpha * a, solid_capstyle="round", zorder=zorder)
+
+
+def glow_arrow(ax, start, end, color, width=2.2, alpha=1.0, zorder=6):
+    if alpha <= 0 or abs(end[0] - start[0]) + abs(end[1] - start[1]) < 1.0:
+        return
+    glow_line(ax, [start[0], end[0]], [start[1], end[1]], color, width=width * 0.6, alpha=alpha * 0.6, zorder=zorder)
+    ax.annotate("", xy=end, xytext=start, zorder=zorder,
+                arrowprops={"arrowstyle": "-|>", "color": color, "lw": width, "alpha": alpha,
+                            "mutation_scale": 13, "shrinkA": 0, "shrinkB": 0})
+
+
+def background_image():
+    yy, xx = np.mgrid[0:HEIGHT_PX, 0:WIDTH_PX]
+    dist = np.hypot((xx - WIDTH_PX * 0.42) / WIDTH_PX, (yy - HEIGHT_PX * 0.55) / HEIGHT_PX)
+    weight = np.clip(dist / 0.75, 0, 1)[..., None]
+    inner = np.array(matplotlib.colors.to_rgb(BG_INNER))
+    outer = np.array(matplotlib.colors.to_rgb(BG_OUTER))
+    return inner * (1 - weight) + outer * weight
+
+
+def layer_geometry(t_sin):
+    """各層の表示上の (名前, 上端y, 下端y) と、レジスト底のy・nm→px の倍率を返す。"""
+    displayed_nm = (RESIST_SHOWN_NM + tf.NOMINAL["t_NSG"] + tf.NOMINAL["t_SiN"]
+                    + tf.NOMINAL["t_OX"] * OX_DISPLAY_SCALE + SI_SHOWN_NM)
+    px_per_nm = (FACE_TOP - STACK_BOTTOM) / displayed_nm
+    sin_display_nm = tf.NOMINAL["t_SiN"] + (t_sin - tf.NOMINAL["t_SiN"]) * SIN_CHANGE_DISPLAY_SCALE
+    resist_bottom = FACE_TOP - RESIST_SHOWN_NM * px_per_nm
+    layers = []
+    y = resist_bottom
+    for name, nm in (("NSG", tf.NOMINAL["t_NSG"]), ("SiN", sin_display_nm), ("OX", tf.NOMINAL["t_OX"] * OX_DISPLAY_SCALE)):
+        layers.append((name, y, y - nm * px_per_nm))
+        y -= nm * px_per_nm
+    layers.append(("Si", y, STACK_BOTTOM - 10.0))
+    return layers, resist_bottom, px_per_nm
+
+
+def slab(ax, top, bottom, face_color, edge_alpha=0.35, face_alpha=1.0, zorder=1):
+    """前面と右側面・上面のある板（斜め上から見た断面）。"""
+    front = [(FACE_LEFT, bottom), (FACE_RIGHT, bottom), (FACE_RIGHT, top), (FACE_LEFT, top)]
+    side = [(FACE_RIGHT, bottom), (FACE_RIGHT + DEPTH_DX, bottom + DEPTH_DY),
+            (FACE_RIGHT + DEPTH_DX, top + DEPTH_DY), (FACE_RIGHT, top)]
+    side_color = np.array(matplotlib.colors.to_rgb(face_color)) * 0.7
+    ax.add_patch(Polygon(side, closed=True, facecolor=side_color, edgecolor=(1, 1, 1, edge_alpha * 0.6), lw=0.6,
+                         alpha=face_alpha, zorder=zorder))
+    ax.add_patch(Polygon(front, closed=True, facecolor=face_color, edgecolor=(1, 1, 1, edge_alpha), lw=0.7,
+                         alpha=face_alpha, zorder=zorder))
 
 
 def draw_stack(ax, params, time_sec):
-    """断面図。レジストは底部 RESIST_SHOWN_NM だけ描き、上部は省略記号で示す。"""
-    ax.clear()
-    ax.set_xlim(-0.15, 1.75)
-    layers = [
-        ("レジスト", RESIST_SHOWN_NM),
-        ("NSG", params["t_NSG"]),
-        ("SiN", params["t_SiN"]),
-        ("熱酸化膜", params["t_OX"] * OX_DISPLAY_SCALE),
-        ("Si基板", 90.0),
-    ]
-    total = sum(d for _, d in layers)
-    ax.set_ylim(total + 10, -200)
-    ax.axis("off")
-    top = 0.0
-    for name, thickness in layers:
-        ax.add_patch(Rectangle((0, top), 1.0, thickness, facecolor=LAYER_COLORS[name], edgecolor="white", lw=1.5))
-        if name == "レジスト":
-            label = f"レジスト\n{tf.RESIST_THICKNESS_NM:.0f} nm\n（上部は省略）"
-            y_label = top + 120
-        else:
-            shown = thickness / (OX_DISPLAY_SCALE if name == "熱酸化膜" else 1)
-            label = name if name == "Si基板" else f"{name}  {shown:.0f} nm"
-            y_label = top + thickness / 2
-        ax.text(0.03, y_label, label, va="center", ha="left", fontsize=12 if name != "熱酸化膜" else 10, color=NAVY,
-                weight="bold" if name in ("NSG", "SiN") else "normal")
-        top += thickness
-    # 省略の波線（レジスト上部）
-    xs = np.linspace(0, 1.0, 60)
-    ax.plot(xs, 8 * np.sin(xs * 40), color="white", lw=6)
-    ax.plot(xs, 8 * np.sin(xs * 40), color=MUTED, lw=1)
+    layers, resist_bottom, px_per_nm = layer_geometry(params["t_SiN"])
+    appear = fade(time_sec, 0.2, 1.2)
+    varying_sin = T_THICKNESS <= time_sec < T_SUMMARY
 
-    forward, backward, fields = resist_amplitudes(params)
+    # レジスト（底部だけ）と上面
+    slab(ax, FACE_TOP, resist_bottom, LAYER_FACE["resist"], face_alpha=appear, zorder=1)
+    top_face = [(FACE_LEFT, FACE_TOP), (FACE_RIGHT, FACE_TOP), (FACE_RIGHT + DEPTH_DX, FACE_TOP + DEPTH_DY),
+                (FACE_LEFT + DEPTH_DX, FACE_TOP + DEPTH_DY)]
+    ax.add_patch(Polygon(top_face, closed=True, facecolor="#1E2333", edgecolor=(1, 1, 1, 0.25), lw=0.6,
+                         alpha=appear, zorder=1))
+    for name, top, bottom in layers:
+        color = LAYER_FACE[name]
+        if name == "SiN" and varying_sin:
+            pulse = 0.5 + 0.5 * np.sin(2 * np.pi * 1.2 * time_sec)
+            mix = 0.35 + 0.25 * pulse
+            color = tuple(np.array(matplotlib.colors.to_rgb(color)) * (1 - mix)
+                          + np.array(matplotlib.colors.to_rgb(SIN_HIGHLIGHT)) * mix)
+        slab(ax, top, bottom, color, edge_alpha=0.6 if name == "SiN" and varying_sin else 0.35,
+             face_alpha=appear, zorder=2)
+
+    # 層の名前（右側面の外）
+    label_x = FACE_RIGHT + DEPTH_DX + 12
+    names = {"NSG": f"NSG  {params['t_NSG']:.0f} nm",
+             "SiN": f"SiN  {params['t_SiN']:.1f} nm・n {params['n_SiN']:.3f}",
+             "OX": "熱酸化膜  8 nm", "Si": "Si 基板"}
+    for name, top, bottom in layers:
+        y_mid = (top + max(bottom, STACK_BOTTOM - 10)) / 2 + DEPTH_DY / 2
+        is_sin = name == "SiN"
+        ax.text(label_x, y_mid, names[name], color=TEXT if is_sin else TEXT_SUB, fontsize=10.5 if is_sin else 9.5,
+                va="center", ha="left", alpha=appear, weight="bold" if is_sin else "normal", zorder=8, linespacing=1.3)
+    ax.text(label_x, (FACE_TOP + resist_bottom) / 2 + DEPTH_DY / 2, f"レジスト\n{tf.RESIST_THICKNESS_NM:.0f} nm\n（底部だけ表示）",
+            color=TEXT_SUB, fontsize=9.5, va="center", ha="left", alpha=appear, zorder=8, linespacing=1.4)
+    return layers, resist_bottom, px_per_nm
+
+
+def draw_waves(ax, params, time_sec, layers, resist_bottom, px_per_nm):
+    fields = tf.resist_fields(params)
+    parts = tf.reflection_components(params)
     k = 2 * np.pi * tf.RESIST_N / tf.WAVELENGTH_NM
-    depth = np.linspace(tf.RESIST_THICKNESS_NM - RESIST_SHOWN_NM, tf.RESIST_THICKNESS_NM, 600)
-    y_plot = depth - (tf.RESIST_THICKNESS_NM - RESIST_SHOWN_NM)
-    phase_t = 2 * np.pi * WAVE_SPEED * time_sec
-    scale_amp = 0.11 / abs(forward * np.exp(-1j * k * depth[-1]))  # 底部の行きの光を基準に表示
-    wave_down = np.real(forward * np.exp(1j * (phase_t - k * depth))) * scale_amp
-    wave_up = np.real(backward * np.exp(1j * (phase_t + k * depth))) * scale_amp
-    ax.plot(0.42 + wave_down, y_plot, color=TEAL, lw=2.0)
-    ax.plot(0.78 + wave_up, y_plot, color=CORAL, lw=2.0)
-    ax.text(0.42, -40, "行きの光", ha="center", va="bottom", color=TEAL, fontsize=12, weight="bold")
-    ax.text(0.78, -40, "戻りの光", ha="center", va="bottom", color=CORAL, fontsize=12, weight="bold")
-    ax.add_patch(FancyArrowPatch((0.42, -190), (0.42, -88), arrowstyle="-|>", mutation_scale=22, color=TEAL, lw=2.5))
-    ax.add_patch(FancyArrowPatch((0.78, -88), (0.78, -190), arrowstyle="-|>", mutation_scale=22, color=CORAL,
-                                 lw=1.0 + 3.0 * abs(fields["r_bottom"])))
-    ax.text(0.60, -195, "露光光（i線 365 nm を仮定）", ha="center", va="bottom", fontsize=11, color=SUB)
+    z = np.linspace(tf.RESIST_THICKNESS_NM - RESIST_SHOWN_NM, tf.RESIST_THICKNESS_NM, 400)
+    y = resist_bottom + (tf.RESIST_THICKNESS_NM - z) * px_per_nm
+    forward_bottom = fields["forward"] * np.exp(-1j * k * tf.RESIST_THICKNESS_NM)
+    down = fields["forward"] * np.exp(-1j * k * z) / abs(forward_bottom)
+    rotation = np.exp(1j * 2 * np.pi * WAVE_CYCLES_PER_SEC * time_sec)
 
-    # レジスト底部の光の強さ（定在波）と、線幅を決める底部の帯
-    intensity = np.abs(forward * np.exp(-1j * k * depth) + backward * np.exp(1j * k * depth)) ** 2 * scale_amp ** 2 / 0.11 ** 2
-    ax.fill_betweenx(y_plot, 1.08, 1.08 + 0.16 * intensity, color=GOLD, alpha=0.8, lw=0)
-    ax.plot([1.08, 1.08], [0, RESIST_SHOWN_NM], color=MUTED, lw=0.8)
-    zone_top = RESIST_SHOWN_NM - tf.BOTTOM_ZONE_NM
-    ax.add_patch(Rectangle((1.08, zone_top), 0.62, tf.BOTTOM_ZONE_NM, facecolor="none", edgecolor=CORAL, lw=1.8))
-    ax.text(1.40, zone_top - 12, "底部の光の量\n→ 線幅を決める", ha="center", va="bottom", fontsize=10.5, color=CORAL,
-            bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.85, "pad": 2})
-    ax.text(1.36, -40, "レジスト内の\n光の強さ", ha="center", va="bottom", fontsize=11, color=SUB)
+    def up(coefficient):
+        return coefficient * forward_bottom * np.exp(1j * k * (z - tf.RESIST_THICKNESS_NM)) / abs(forward_bottom)
+
+    def display_scale(coefficient):
+        magnitude = abs(coefficient)
+        return WAVE_AMPLITUDE_PX * magnitude ** AMPLITUDE_COMPRESS / max(magnitude, 1e-9)
+
+    # 定在波（入射光と合成した反射光の重なり）を光の帯で描く
+    standing_alpha = 0.6 * fade(time_sec, T_COMBINE + 1.2, 1.8)
+    if standing_alpha > 0:
+        intensity = np.abs(down + up(parts["total"])) ** 2
+        image = (intensity / (1 + 0.75) ** 2)[:, None]
+        ax.imshow(image, extent=(FACE_LEFT, FACE_RIGHT, resist_bottom, FACE_TOP), origin="upper", cmap=STANDING_CMAP,
+                  vmin=0, vmax=1, alpha=standing_alpha, aspect="auto", zorder=3, interpolation="bilinear")
+        zone_top = resist_bottom + tf.BOTTOM_ZONE_NM * px_per_nm
+        ax.plot([FACE_LEFT, FACE_RIGHT], [zone_top, zone_top], color=CD_COLOR, lw=0.9, ls=(0, (4, 3)),
+                alpha=standing_alpha, zorder=7)
+        ax.text(FACE_LEFT + 8, zone_top + 6, "レジスト底部：ここの光の量がパターン幅を決める", color=CD_COLOR,
+                fontsize=9, alpha=standing_alpha, zorder=8)
+
+    lane_dim = 1.0 - 0.1 * fade(time_sec, T_COMBINE + 1.2, 1.8)
+
+    # 入射光（上から下りてくる）
+    front_y = FACE_TOP - (FACE_TOP - resist_bottom) * smooth((time_sec - T_INCIDENT) / 1.5)
+    if time_sec >= T_INCIDENT:
+        shown = y >= front_y
+        x0 = LANE_X["incident"]
+        glow_line(ax, x0 + WAVE_AMPLITUDE_PX * np.real(down * rotation)[shown], y[shown], INCIDENT_COLOR,
+                  width=1.8, alpha=lane_dim)
+        ax.text(x0, FACE_TOP + 8, "入射光 ↓", color=INCIDENT_COLOR, fontsize=10, ha="center", va="bottom",
+                alpha=fade(time_sec, T_INCIDENT), zorder=8, weight="bold")
+
+    # 反射①〜④（界面から上へ戻る）
+    interface_y = [resist_bottom] + [bottom for _, _, bottom in layers[:3]]
+    for j, (x0, color) in enumerate(zip(LANE_X["components"], COMPONENT_COLORS)):
+        start = T_REFLECT + REFLECT_INTERVAL * j
+        if time_sec < start:
+            continue
+        grow = smooth((time_sec - start) / REVEAL_SEC)
+        y_iface = interface_y[j]
+        # 界面から下地の中を通ってレジスト底まで
+        rise_end = y_iface + (resist_bottom - y_iface) * min(1.0, grow * 3)
+        glow_line(ax, [x0, x0], [y_iface, rise_end], color, width=1.3, alpha=lane_dim, zorder=6)
+        ax.plot([x0], [y_iface], "o", color=color, ms=5, alpha=lane_dim, zorder=7)
+        reach = resist_bottom + (FACE_TOP - resist_bottom) * grow
+        shown = y <= reach
+        coefficient = parts["components"][j]
+        glow_line(ax, x0 + display_scale(coefficient) * np.real(up(coefficient) * rotation)[shown], y[shown], color,
+                  width=1.5, alpha=lane_dim)
+        ax.text(x0, FACE_TOP + 8, f"反射{'①②③④'[j]} ↑", color=color, fontsize=10, ha="center", va="bottom",
+                alpha=fade(time_sec, start), zorder=8, weight="bold")
+
+    # 多重反射の残り
+    start = T_REFLECT + REFLECT_INTERVAL * 4
+    if time_sec >= start:
+        grow = smooth((time_sec - start) / REVEAL_SEC)
+        shown = y <= resist_bottom + (FACE_TOP - resist_bottom) * grow
+        coefficient = parts["multiple"]
+        glow_line(ax, LANE_X["multiple"] + display_scale(coefficient) * np.real(up(coefficient) * rotation)[shown],
+                  y[shown], MULTIPLE_COLOR, width=1.1, alpha=lane_dim)
+        ax.text(LANE_X["multiple"], FACE_TOP + 8, "多重", color=MULTIPLE_COLOR, fontsize=9, ha="center", va="bottom",
+                alpha=fade(time_sec, start), zorder=8)
+
+    # 合成した反射光
+    if time_sec >= T_COMBINE:
+        grow = smooth((time_sec - T_COMBINE) / REVEAL_SEC)
+        shown = y <= resist_bottom + (FACE_TOP - resist_bottom) * grow
+        coefficient = parts["total"]
+        glow_line(ax, LANE_X["total"] + display_scale(coefficient) * np.real(up(coefficient) * rotation)[shown],
+                  y[shown], TOTAL_COLOR, width=2.0)
+        ax.text(LANE_X["total"], FACE_TOP + 8, "合成 ↑", color=TOTAL_COLOR, fontsize=10, ha="center", va="bottom",
+                alpha=fade(time_sec, T_COMBINE), zorder=8, weight="bold")
+    note_alpha = fade(time_sec, T_REFLECT)
+    ax.text(FACE_LEFT + 8, STACK_BOTTOM - 4, "反射光の振幅は見やすさのため圧縮、SiN膜厚の変化は3倍に誇張して表示",
+            color=TEXT_SUB, fontsize=8, alpha=0.8 * note_alpha, zorder=8)
+    return parts
 
 
-def draw_phasor(ax, params, trail):
-    ax.clear()
-    theta = np.linspace(0, 2 * np.pi, 200)
-    ax.plot(np.cos(theta), np.sin(theta), color=GRID, lw=1)
-    ax.axhline(0, color=GRID, lw=0.8)
-    ax.axvline(0, color=GRID, lw=0.8)
-    if trail is not None:
-        ax.plot(trail.real, trail.imag, color=MUTED, lw=1.2, ls="--")
-    r_b = tf.resist_fields(params)["r_bottom"]
-    ax.annotate("", xy=(r_b.real, r_b.imag), xytext=(0, 0),
-                arrowprops={"arrowstyle": "-|>", "color": CORAL, "lw": 2.6, "mutation_scale": 18})
-    ax.plot([r_b.real], [r_b.imag], "o", color=CORAL, ms=7)
-    ax.set_xlim(-1.15, 1.15)
-    ax.set_ylim(-1.15, 1.15)
-    ax.set_aspect("equal")
-    ax.set_xticks([])
-    ax.set_yticks([])
-    for spine in ax.spines.values():
-        spine.set_visible(False)
-    ax.set_title("下地からの反射（矢印）", fontsize=13, color=NAVY)
-    ax.text(0, -1.42, f"強さ {abs(r_b):.2f}　位相 {np.degrees(np.angle(r_b)):+.0f}°", ha="center",
-            fontsize=12, color=CORAL)
+def draw_phasor(ax, parts, time_sec):
+    panel_alpha = fade(time_sec, T_REFLECT, 0.8)
+    if panel_alpha <= 0:
+        return
+    ox, oy = PHASOR_ORIGIN
+    ax.text(ox - 40, 665, "反射光の足し合わせ", color=TEXT, fontsize=12, alpha=panel_alpha, weight="bold", zorder=8)
+    ax.text(ox - 40, 645, "矢印の長さ＝強さ、向き＝位相", color=TEXT_SUB, fontsize=9, alpha=panel_alpha, zorder=8)
+    ax.plot([ox - 30, ox + 260], [oy, oy], color="#2E3345", lw=0.8, zorder=4, alpha=panel_alpha)
+    ax.plot([ox, ox], [oy - 105, oy + 120], color="#2E3345", lw=0.8, zorder=4, alpha=panel_alpha)
+    vectors = [(c, color, T_REFLECT + REFLECT_INTERVAL * j)
+               for j, (c, color) in enumerate(zip(parts["components"], COMPONENT_COLORS))]
+    vectors.append((parts["multiple"], MULTIPLE_COLOR, T_REFLECT + REFLECT_INTERVAL * 4))
+    point = 0j
+    for vector, color, start in vectors:
+        a = fade(time_sec, start + 0.3)
+        end = point + vector
+        glow_arrow(ax, (ox + PHASOR_SCALE_PX * point.real, oy + PHASOR_SCALE_PX * point.imag),
+                   (ox + PHASOR_SCALE_PX * end.real, oy + PHASOR_SCALE_PX * end.imag), color, width=1.8, alpha=a)
+        point = end
+    a = fade(time_sec, T_COMBINE)
+    total = parts["total"]
+    glow_arrow(ax, (ox, oy), (ox + PHASOR_SCALE_PX * total.real, oy + PHASOR_SCALE_PX * total.imag), TOTAL_COLOR,
+               width=2.6, alpha=a, zorder=7)
+    ax.text(ox - 40, 398, f"合成した反射光　強さ {abs(total):.2f}　位相 {np.degrees(np.angle(total)):+.0f}°",
+            color=TOTAL_COLOR, fontsize=10.5, alpha=a, zorder=8)
 
 
-def draw_absorb(ax, params):
-    ax.clear()
-    absorbed = tf.relative_bottom_dose(params)
-    ax.bar([0], [absorbed], color=GOLD, width=0.6)
-    ax.axhline(1.0, color=NAVY, lw=1, ls="--")
-    ax.set_ylim(0.6, 1.4)
-    ax.set_xlim(-0.6, 0.6)
-    ax.set_xticks([])
-    ax.set_title("レジスト底部の\n光の量（公称比）", fontsize=13, color=NAVY)
-    ax.text(0, absorbed + 0.02, f"{absorbed:.2f}", ha="center", va="bottom", fontsize=13, color=NAVY)
-    for spine in ("top", "right"):
-        ax.spines[spine].set_visible(False)
-
-
-def draw_cd(ax, params, stage, curves):
-    ax.clear()
-    for label, (x, y, color) in curves.items():
-        ax.plot(x, y, color=color, lw=2.0, label=label)
+def draw_pattern(ax, params, time_sec):
+    a = fade(time_sec, T_COMBINE + 2.4, 1.0)
+    if a <= 0:
+        return
     cd = tf.critical_dimension(params)
-    if stage == "sin":
-        x_now = params["t_SiN"]
-        ax.set_xlabel("SiN膜厚 [nm]", fontsize=12)
-    else:
-        x_now = params["t_NSG"]
-        ax.set_xlabel("NSG膜厚 [nm]", fontsize=12)
-    ax.plot([x_now], [cd], "o", color=CORAL, ms=10, zorder=5)
-    ax.set_ylabel("線幅 [nm]", fontsize=12)
-    all_y = np.concatenate([c[1] for c in curves.values()])
-    ax.set_ylim(min(all_y.min(), cd) - 4, max(all_y.max(), cd) + 8)
-    ax.grid(color=GRID, lw=0.6)
-    for spine in ("top", "right"):
-        ax.spines[spine].set_visible(False)
-    ax.text(0.99, 0.95, f"線幅 {cd:.1f} nm", transform=ax.transAxes, ha="right", va="top", fontsize=14,
-            color=CORAL, weight="bold")
-    if len(curves) > 1:
-        ax.legend(frameon=False, fontsize=10, loc="upper left")
+    dose = tf.relative_bottom_dose(params)
+    cx, base = PATTERN_CENTER_X, PATTERN_BASE_Y
+    ax.text(cx - 162, 345, "レジストパターンの断面", color=TEXT, fontsize=12, alpha=a, weight="bold", zorder=8)
+    ax.add_patch(Polygon([(cx - 162, base - 20), (cx + 162, base - 20), (cx + 162, base), (cx - 162, base)],
+                         closed=True, facecolor="#2C3140", edgecolor=(1, 1, 1, 0.2), lw=0.6, alpha=a, zorder=4))
+    width = PATTERN_NOMINAL_WIDTH_PX + (cd - tf.CD_NOMINAL_NM) * PATTERN_EXAGGERATION_PX_PER_NM
+    taper = 14
+    shape = [(cx - width / 2, base), (cx + width / 2, base), (cx + width / 2 - taper, base + PATTERN_HEIGHT_PX),
+             (cx - width / 2 + taper, base + PATTERN_HEIGHT_PX)]
+    ax.add_patch(Polygon(shape, closed=True, facecolor="#C9CEDA", edgecolor="white", lw=1.0, alpha=0.92 * a, zorder=5))
+    nominal = PATTERN_NOMINAL_WIDTH_PX
+    ax.add_patch(Polygon([(cx - nominal / 2, base), (cx + nominal / 2, base),
+                          (cx + nominal / 2 - taper, base + PATTERN_HEIGHT_PX),
+                          (cx - nominal / 2 + taper, base + PATTERN_HEIGHT_PX)],
+                         closed=True, fill=False, edgecolor=TEXT_SUB, lw=0.9, ls=(0, (3, 3)), alpha=a, zorder=6))
+    arrow_y = base + 14
+    glow_arrow(ax, (cx, arrow_y), (cx - width / 2, arrow_y), CD_COLOR, width=1.4, alpha=a, zorder=7)
+    glow_arrow(ax, (cx, arrow_y), (cx + width / 2, arrow_y), CD_COLOR, width=1.4, alpha=a, zorder=7)
+    ax.text(cx, base + PATTERN_HEIGHT_PX + 50, f"パターン幅  {cd:.1f} nm", color=CD_COLOR, fontsize=15, ha="center",
+            alpha=a, weight="bold", zorder=8)
+    ax.text(cx, base + PATTERN_HEIGHT_PX + 22, f"底部の光の量  {dose:.3f}（公称＝1）", color=TEXT, fontsize=10,
+            ha="center", alpha=a, zorder=8)
+    ax.text(cx, base - 36, "破線＝公称の幅　幅の変化は誇張して表示", color=TEXT_SUB, fontsize=8.5, ha="center",
+            alpha=a, zorder=8)
 
 
-def nsg_curve(t_sin, color, label):
-    x = np.linspace(*NSG_RANGE, 120)
-    return label, (x, np.array([tf.critical_dimension(params_for(t, t_sin)) for t in x]), color)
+def draw_caption(ax, time_sec):
+    current = [c for c in CAPTIONS if c[0] <= time_sec][-1]
+    start, line1, line2 = current
+    a = fade(time_sec, start + 0.1, 0.5) if start > 0 else fade(time_sec, 0.4, 0.8)
+    ax.text(WIDTH_PX / 2, 50, line1, color=TEXT, fontsize=15, ha="center", va="center", alpha=a, zorder=9)
+    if line2:
+        ax.text(WIDTH_PX / 2, 22, line2, color=TEXT_SUB, fontsize=11, ha="center", va="center", alpha=a, zorder=9)
 
 
-def sin_curve():
-    x = np.linspace(*SIN_RANGE, 120)
-    return "NSG膜厚を固定", (x, np.array([tf.critical_dimension(params_for(NSG_DURING_SIN, s)) for s in x]), NAVY)
+def draw_header(ax):
+    ax.text(FACE_LEFT, 700, "下地の積層で反射した光と入射光の合成波", color=TEXT, fontsize=13, weight="bold", zorder=9)
+    ax.text(WIDTH_PX - 24, 700, "物理モデルによる模式（i線 365 nm などは仮定値）", color=TEXT_SUB, fontsize=8.5,
+            ha="right", zorder=9)
 
 
-def nsg_trail(t_sin):
-    x = np.linspace(*NSG_RANGE, 120)
-    return np.array([tf.resist_fields(params_for(t, t_sin))["r_bottom"] for t in x])
+def render_frame(ax, background, time_sec):
+    ax.clear()
+    ax.set_xlim(0, WIDTH_PX)
+    ax.set_ylim(0, HEIGHT_PX)
+    ax.axis("off")
+    ax.imshow(background, extent=(0, WIDTH_PX, 0, HEIGHT_PX), origin="lower", zorder=0)
+    t_sin, n_sin = sin_state(time_sec)
+    params = dict(tf.NOMINAL, t_SiN=t_sin, n_SiN=n_sin)
+    layers, resist_bottom, px_per_nm = draw_stack(ax, params, time_sec)
+    parts = draw_waves(ax, params, time_sec, layers, resist_bottom, px_per_nm)
+    draw_phasor(ax, parts, time_sec)
+    draw_pattern(ax, params, time_sec)
+    draw_caption(ax, time_sec)
+    draw_header(ax)
 
 
 def main():
     OUT_DIR.mkdir(exist_ok=True)
-    fig, ax_stack, ax_phasor, ax_cd, ax_absorb, ax_caption = build_figure()
-    total_sec = INTRO_SEC + NSG_SWEEP_SEC + SIN_SWEEP_SEC + OUTRO_SEC
-    n_frames = int(total_sec * FPS)
-
-    nsg_curves = dict([nsg_curve(tf.NOMINAL["t_SiN"], NAVY, "SiN 公称")])
-    sin_curves = dict([sin_curve()])
-    outro_curves = dict([
-        nsg_curve(SIN_RANGE[0], TEAL, f"SiN {SIN_RANGE[0]:.0f} nm"),
-        nsg_curve(tf.NOMINAL["t_SiN"], NAVY, "SiN 公称"),
-        nsg_curve(SIN_RANGE[1], CORAL, f"SiN {SIN_RANGE[1]:.0f} nm"),
-    ])
-
+    fig = plt.figure(figsize=(WIDTH_PX / 100, HEIGHT_PX / 100), dpi=100)
+    ax = fig.add_axes([0, 0, 1, 1])
+    background = background_image()
     writer = FFMpegWriter(fps=FPS, bitrate=BITRATE_KBPS, codec="libx264",
                           extra_args=["-pix_fmt", "yuv420p", "-profile:v", "high", "-movflags", "+faststart"])
-    cover_time = INTRO_SEC + NSG_SWEEP_SEC * 0.2
-    with writer.saving(fig, str(VIDEO_PATH), dpi=VIDEO_DPI):
+    n_frames = int(T_END * FPS)
+    cover_frame = int((T_THICKNESS + 1.5) * FPS)
+    with writer.saving(fig, str(VIDEO_PATH), dpi=100):
         for frame in range(n_frames):
-            time_sec = frame / FPS
-            t_nsg, t_sin, stage = state_at(time_sec)
-            params = params_for(t_nsg, t_sin)
-            draw_stack(ax_stack, params, time_sec)
-            trail = nsg_trail(t_sin) if stage in ("nsg", "sin", "outro") else None
-            draw_phasor(ax_phasor, params, trail)
-            draw_absorb(ax_absorb, params)
-            curves = {"nsg": nsg_curves, "intro": nsg_curves, "sin": sin_curves, "outro": outro_curves}[stage]
-            draw_cd(ax_cd, params, stage, curves)
-            ax_caption.clear()
-            ax_caption.axis("off")
-            ax_caption.add_patch(Rectangle((0, 0), 1, 1, transform=ax_caption.transAxes, color=NAVY))
-            line1, line2 = CAPTIONS[stage]
-            ax_caption.text(0.03, 0.64, line1, color="white", fontsize=17, va="center", weight="bold")
-            ax_caption.text(0.03, 0.26, line2, color="#D9DBEA", fontsize=14, va="center")
-            ax_caption.text(0.98, 0.26, "物理モデルによる模式（仮定値）", color="#A9ACC6", fontsize=10, va="center", ha="right")
+            render_frame(ax, background, frame / FPS)
             writer.grab_frame()
-            if abs(time_sec - cover_time) < 0.5 / FPS:
-                fig.savefig(COVER_PATH, dpi=VIDEO_DPI, facecolor="white")
-    print(f"{VIDEO_PATH} ({VIDEO_PATH.stat().st_size / 1e6:.1f} MB, {total_sec:.1f} 秒)")
+            if frame == cover_frame:
+                fig.savefig(COVER_PATH, dpi=100)
+    print(f"{VIDEO_PATH} ({VIDEO_PATH.stat().st_size / 1e6:.1f} MB, {T_END:.1f} 秒)")
 
 
 if __name__ == "__main__":

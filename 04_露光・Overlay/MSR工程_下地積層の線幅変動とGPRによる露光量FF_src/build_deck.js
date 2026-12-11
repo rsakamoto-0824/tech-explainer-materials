@@ -50,14 +50,17 @@ const ff = demo.ff_three_sigma_nm;
 const sob = demo.sobol;
 const shap = demo.shap;
 const ex = demo.extrapolation;
-const I_NSG = sob.features.indexOf('t_NSG');
 const I_SIN = sob.features.indexOf('t_SiN');
-const nsgFirst = sob.gpr.first[I_NSG];
-const nsgTotal = sob.gpr.total[I_NSG];
+const I_SIN_N = sob.features.indexOf('n_SiN');
+const sinFirst = sob.gpr.first[I_SIN];
+const sinTotal = sob.gpr.total[I_SIN];
+const sinIndexFirst = sob.gpr.first[I_SIN_N];
+const sinIndexTotal = sob.gpr.total[I_SIN_N];
 const sumFirst = sob.gpr.first.reduce((a, b) => a + b, 0);
 const interactionShare = 1 - sumFirst;
-const nsgSinPair = shap.pair_interaction_nm['t_NSG×t_SiN'];
-const nsgMainShap = shap.main_effect_matrix_diag_nm[I_NSG];
+const sinPair = shap.pair_interaction_nm['t_SiN×n_SiN'];
+const sinMainShap = shap.main_effect_matrix_diag_nm[I_SIN];
+const sinIndexMainShap = shap.main_effect_matrix_diag_nm[I_SIN_N];
 const f2 = (v) => v.toFixed(2);
 const f1 = (v) => v.toFixed(1);
 const pct = (v) => (v * 100).toFixed(0);
@@ -212,7 +215,7 @@ function bullets(slide, items, x, y, w, h, options = {}) {
     '最初に結論です。3点あります。',
     `1点目、ガウス過程回帰（GPR）で下地のできばえから線幅を予測すると、重回帰より予測誤差が${pct(rmseImprove)}%小さくなりました（RMSE ${f2(acc.mlr.rmse_nm)} nm → ${f2(acc.gpr.rmse_nm)} nm）。`,
     `2点目、この予測で露光量をフィードフォワードすると、線幅の3σは FFなしの ${f1(ff.none)} nm から ${f1(ff.gpr)} nm になり、重回帰でFFした場合の ${f1(ff.mlr)} nm よりも小さくなりました。`,
-    `3点目、Sobol感度解析とSHAPで中身を確認し、NSG膜厚の主効果が支配的で交互作用は小さいこと、モデルの傾向がリソグラフィーシミュレーションと一致することを確かめました。`,
+    `3点目、Sobol感度解析とSHAPで中身を確認し、SiN膜の膜厚と屈折率の主効果が支配的で交互作用は小さいこと、モデルの傾向がリソグラフィーシミュレーションと一致することを確かめました。`,
     '※ 現在の数値は合成データによるデモ値です。実績値に差し替えて使ってください。',
   ].join('\n'));
   demoTag(slide);
@@ -230,8 +233,8 @@ function bullets(slide, items, x, y, w, h, options = {}) {
     },
     {
       color: C.purple, tint: C.purpleTint, num: '3', head: '交互作用とモデル傾向',
-      big: `S = ${f2(nsgFirst)}`, unit: 'NSG膜厚の主効果',
-      body: `交互作用は分散の ${(interactionShare * 100).toFixed(1)}% と小さい。SHAP依存の傾向はリソシミュと一致`,
+      big: `S = ${f2(sinFirst)}`, unit: 'SiN膜厚の主効果',
+      body: `次いでSiN屈折率 ${f2(sinIndexFirst)}。交互作用は分散の ${(interactionShare * 100).toFixed(1)}% と小さい。SHAP依存はリソシミュと一致`,
     },
   ];
   const cw = (CONTENT_W - 0.5) / 3;
@@ -248,7 +251,7 @@ function bullets(slide, items, x, y, w, h, options = {}) {
 
   card(slide, MARGIN_X, 5.5, CONTENT_W, 1.25, C.navy);
   text(slide, 'ポイント', MARGIN_X + 0.35, 5.62, 2, 0.32, { fontSize: 12, color: C.gold, bold: true });
-  text(slide, '線幅の変動は「下地での光の干渉」で決まる。干渉はなめらかで非線形、しかも膜どうしが影響し合う。'
+  text(slide, '線幅は「界面の反射光と入射光の合成波」で決まる。変化はなめらかで非線形、最大の因子SiNでは膜厚と屈折率が掛け算で効く。'
     + 'だから、なめらかな非線形関数と交互作用を表せて、外挿で暴れないGPRを選んだ。', MARGIN_X + 0.35, 5.95, CONTENT_W - 0.7, 0.7,
   { fontSize: 14.5, color: C.white });
 }
@@ -260,7 +263,7 @@ function bullets(slide, items, x, y, w, h, options = {}) {
   const slide = contentSlide('01　背景', 'MSR工程：レジストの下に3層の膜が積み重なっている', [
     '【1:05〜1:55】',
     'MSR工程では、レジストの下に NSG膜、SiN膜、熱酸化膜が積み重なっています。',
-    'それぞれの膜の厚さと屈折率は、成膜のたびに少しずつばらつきます。',
+    'それぞれの膜の厚さと屈折率は、成膜のたびに少しずつばらつきます。中でも SiN膜は、膜厚と屈折率の両方のばらつきが大きく、線幅への影響が最も大きい膜です。',
     'すると、露光の光が下地で反射して戻ってくる量とタイミング（位相）が変わり、レジスト底部が受け取る光の量が変わります。レジストは 4250 nm と厚いので、線幅を決めるのは底部の光の量です。',
     'その結果、同じ露光量で露光してもパターンの線幅が変わってしまう、というのが今回の課題です。',
     'これまでは露光量を固定、または重回帰で補正していましたが、ばらつきが残っていました。',
@@ -272,7 +275,7 @@ function bullets(slide, items, x, y, w, h, options = {}) {
   const layers = [
     ['レジスト（約4250 nm）', 1.85, 'F6E7C1', ''],
     ['NSG膜（約70 nm）', 0.9, 'CFE8F3', '厚さ・屈折率がばらつく'],
-    ['SiN膜（約63 nm）', 0.82, 'D9CBE6', '厚さ・屈折率がばらつく'],
+    ['SiN膜（約63 nm）：影響が最大', 0.82, 'D9CBE6', '厚さ・屈折率がばらつく'],
     ['熱酸化膜（約8 nm）', 0.3, 'E3F1E6', '厚さ・屈折率がばらつく'],
     ['Si基板', 0.55, 'B8BCC8', ''],
   ];
@@ -292,7 +295,7 @@ function bullets(slide, items, x, y, w, h, options = {}) {
   const rx = 6.1;
   const rw = SLIDE_W - MARGIN_X - rx;
   const steps = [
-    [C.purple, C.purpleTint, '膜厚・屈折率がばらつく', 'NSG・SiN・熱酸化膜の成膜ばらつき（ウェーハごと、ロットごと）'],
+    [C.purple, C.purpleTint, '膜厚・屈折率がばらつく', 'NSG・SiN・熱酸化膜の成膜ばらつき。特にSiNは膜厚・屈折率とも大きくばらつく'],
     [C.teal, C.tealTint, '下地からの反射光が変わる', '反射光の「位相」と「強度」が変わり、レジスト内の光の強め合い・弱め合いが変わる'],
     [C.coral, C.coralTint, 'レジスト底部の光の量が変わる', 'レジストは厚く、線幅は底部の光の量で決まる。同じ露光量でも実効的な露光量が変わる'],
     [C.navy, C.panel, 'パターン線幅がばらつく', '露光量を固定、または重回帰の補正では、ばらつきが残る'],
@@ -313,12 +316,14 @@ function bullets(slide, items, x, y, w, h, options = {}) {
 // 4. メカニズム（動画）
 // =====================================================================
 {
-  const slide = contentSlide('02　メカニズム', '下地で反射した光の「位相」と「強度」が変わり、線幅が変わる', [
-    '【1:55〜3:15】（動画 20秒。動画をクリックすると再生します）',
-    '動画で見ていただきます。左が断面で、レジストは厚いので底部だけを描いています。緑が上から入る光、オレンジが下地で反射して戻る光、黄色がレジスト内の光の強さです。右上の矢印は、下地から戻る光の強さと位相を表します。',
-    '前半は NSG膜厚を動かしています。膜厚が変わると、戻る光の位相、つまり矢印の向きが回ります。すると定在波の山と谷の位置がずれ、線幅を決めるレジスト底部（赤い枠）の光の量が変わり、右下の線幅が変わります。',
-    '後半は SiN膜厚を動かしています。今度は、矢印の回り方そのものが変わります。つまり、NSG膜厚の効き方が SiN膜厚によって変わる。これが交互作用です。',
-    '最後に出てくる3本の線は、SiN膜厚を変えたときの「NSG膜厚と線幅の関係」です。形がずれていることが交互作用を表しています。',
+  const slide = contentSlide('02　メカニズム', '界面で反射した光と入射光の合成波が、線幅を決める', [
+    '【1:55〜3:15】（動画 約30秒。動画をクリックすると再生します）',
+    '動画で見ていただきます。左が断面で、レジストは厚いので底部だけを描いています。',
+    '上から入った光（青）は、レジストとNSG、NSGとSiN、SiNと熱酸化膜、熱酸化膜とSiの4つの界面で、それぞれ一部が反射してレジストへ戻ります。これが反射①〜④です。層の中を往復した多重反射もあります。',
+    'これらを足し合わせたものが白い「合成した反射光」です。右上の矢印のように、強さと位相の違う反射光を足すと、合成した反射光の強さと位相が決まります。',
+    'この合成した反射光と入射光が重なると、レジストの中に光の強弱の縞（定在波）ができます。線幅を決めるのは、レジスト底部（破線の下）の光の量です。右下のパターン幅が、それに応じて変わります。',
+    '途中から SiN膜厚を動かします。SiNより下で反射する③④の位相がずれ、合成波の縞がずれて、パターン幅が変わります。',
+    '最後に SiN屈折率を動かします。反射の強さと位相が同時に変わります。位相は 2πnd/λ なので、膜厚 d と屈折率 n は掛け算で効きます。これが膜厚と屈折率の交互作用の物理的な意味です。',
     'ポイントは、線幅は膜厚・屈折率のなめらかな非線形関数になっている、ということです。',
   ].join('\n'));
   const vw = 8.3;
@@ -327,14 +332,14 @@ function bullets(slide, items, x, y, w, h, options = {}) {
   const vy = 1.5;
   const cover = 'data:image/png;base64,' + fs.readFileSync(VIDEO_COVER_PATH).toString('base64');
   slide.addMedia({ type: 'video', path: VIDEO_PATH, x: vx, y: vy, w: vw, h: vh, cover });
-  text(slide, '▶ クリックで再生（20秒）　物理モデルによる模式。屈折率・膜厚は仮定値', vx, vy + vh + 0.08, vw, 0.28, { fontSize: 10.5, color: C.muted });
+  text(slide, '▶ クリックで再生（約30秒）　物理モデルによる模式。屈折率・膜厚は仮定値', vx, vy + vh + 0.08, vw, 0.28, { fontSize: 10.5, color: C.muted });
 
   const rx = vx + vw + 0.35;
   const rw = SLIDE_W - MARGIN_X - rx;
   const points = [
-    [C.teal, 'NSG膜厚 → 位相が回る', '定在波の山谷がずれ、レジスト底部の光の量と線幅が非線形に変わる'],
-    [C.purple, 'SiN膜厚 → 回り方が変わる', 'NSG膜厚の効き方がSiN膜厚で変わる＝交互作用'],
-    [C.coral, '変化はなめらか', '干渉は cos・exp の組み合わせ。何回でも微分できる関数'],
+    [C.teal, '反射光が重なり合成波に', '4つの界面の反射光を足した合成波と入射光が、定在波をつくる'],
+    [C.purple, 'SiN膜厚 → 位相がずれる', 'SiNより下の反射の位相がずれ、底部の光の量と線幅が変わる'],
+    [C.coral, 'SiN屈折率 → 強さと位相', '位相 2πnd/λ で膜厚と掛け算＝膜厚×屈折率の交互作用'],
   ];
   points.forEach(([color, head, body], i) => {
     const yy = 1.5 + i * 1.5;
@@ -354,22 +359,22 @@ function bullets(slide, items, x, y, w, h, options = {}) {
 {
   const slide = contentSlide('02　メカニズム', 'メカニズムから決まる、予測モデルへの3つの要件', [
     '【3:15〜4:00】',
-    'この図はリソグラフィーシミュレーションで、NSG膜厚に対する線幅を SiN膜厚を3通りに変えて描いたものです。黄色の帯が実際の工程ばらつき（±3σ）の範囲です。',
+    'この図はリソグラフィーシミュレーションで、SiN膜厚に対する線幅を SiN屈折率を3通りに変えて描いたものです。黄色の帯が実際の工程ばらつき（±3σ）の範囲です。',
     'ここから、予測モデルに必要な性質が3つ分かります。',
-    '1つ目、工程ばらつきの範囲の中でも曲がっている、つまり非線形であること。特に NSG が厚い側で急に線幅が太ります。直線の重回帰では曲がりを表せません。',
+    '1つ目、工程ばらつきの範囲の中でも曲がっている、つまり非線形であること。薄い側ではほぼ平らで、SiN が厚い側で急に線幅が太ります。直線の重回帰では曲がりを表せません。',
     '2つ目、変化がなめらかであること。干渉の式は何回でも微分できるので、モデルも同じなめらかさを持つのが自然です。',
-    '3つ目、SiN膜厚で曲線の位置がずれる、つまり交互作用があること。',
+    '3つ目、SiN屈折率で曲線の位置と曲がり方がずれる、つまり膜厚と屈折率の交互作用があること。',
     'この3つを満たすモデルとして、指数2乗カーネルのガウス過程回帰を選びました。',
   ].join('\n'));
   image(slide, 'fig_swing.png', MARGIN_X, 1.5, 6.4, figHeight('fig_swing.png', 6.4));
-  text(slide, 'リソシミュ：NSG膜厚と線幅（SiN膜厚を3通り）', MARGIN_X, 1.5 + figHeight('fig_swing.png', 6.4) + 0.05, 6.4, 0.3, { fontSize: 10.5, color: C.muted });
+  text(slide, 'リソシミュ：SiN膜厚と線幅（SiN屈折率を3通り）', MARGIN_X, 1.5 + figHeight('fig_swing.png', 6.4) + 0.05, 6.4, 0.3, { fontSize: 10.5, color: C.muted });
 
   const rx = 7.35;
   const rw = SLIDE_W - MARGIN_X - rx;
   const reqs = [
     [C.teal, C.tealTint, '非線形', '工程ばらつき（±3σ）の範囲の中でも曲がる。直線では表せない'],
     [C.coral, C.coralTint, 'なめらか（無限回微分可能）', '干渉は cos・exp の組み合わせ。モデルも同じなめらかさを持つべき'],
-    [C.purple, C.purpleTint, '交互作用', 'SiN膜厚で曲線がずれる。NSGの効き方が他の膜で変わる'],
+    [C.purple, C.purpleTint, '交互作用', 'SiN屈折率で曲線がずれる。膜厚の効き方が屈折率で変わる'],
   ];
   reqs.forEach(([color, tint, head, body], i) => {
     const yy = 1.55 + i * 1.32;
@@ -488,7 +493,7 @@ function bullets(slide, items, x, y, w, h, options = {}) {
     'GPRは「入力が似ているウェーハは線幅も似ている」という考え方で予測します。似ている度合いを測るのがカーネルで、今回は指数2乗カーネルを使いました。',
     '上の式のように、指数の中の和は、指数の外では入力ごとの掛け算になります。',
     '掛け算を展開すると、真ん中の式のように Δ1² Δ2² という「2つの入力の積」の項が自然に出てきます。これが交互作用です。重回帰のように交差項を人が選んで足す必要はありません。',
-    '下の図は、NSG膜厚と SiN膜厚の面での線幅です。左がリソシミュ、中央が重回帰、右がGPRです。重回帰は平行な縞にしかなりませんが、GPRは等高線の曲がり方まで、リソシミュとよく似た形を再現しています。',
+    '下の図は、SiN膜厚と SiN屈折率の面での線幅です。左がリソシミュ、中央が重回帰、右がGPRです。重回帰は平行な縞にしかなりませんが、GPRは等高線の曲がり方まで、リソシミュとよく似た形を再現しています。',
     `なお、長さスケール ℓ は入力ごとにデータから決まり、効かない入力は ℓ が大きくなって自動的に無視されます（今回、熱酸化膜の屈折率は ℓ が非常に大きく、ほぼ使われませんでした）。`,
   ].join('\n'));
   card(slide, MARGIN_X, 1.5, 7.0, 2.35, C.panel);
@@ -514,7 +519,7 @@ function bullets(slide, items, x, y, w, h, options = {}) {
     const sw = figWidth('fig_interaction_surface.png', sh);
     image(slide, 'fig_interaction_surface.png', MARGIN_X + (CONTENT_W - sw) / 2, 4.02, sw, sh);
   }
-  text(slide, 'NSG膜厚 × SiN膜厚の面での線幅（他の入力は公称値）。重回帰は平行な縞だけ、GPRは等高線の曲がりまで再現', MARGIN_X, 7.0 - 0.18, CONTENT_W, 0.26, { fontSize: 10.5, color: C.muted });
+  text(slide, 'SiN膜厚 × SiN屈折率の面での線幅（他の入力は公称値）。重回帰は平行な縞だけ、GPRは等高線の曲がりまで再現', MARGIN_X, 7.0 - 0.18, CONTENT_W, 0.26, { fontSize: 10.5, color: C.muted });
 }
 
 // =====================================================================
@@ -524,7 +529,7 @@ function bullets(slide, items, x, y, w, h, options = {}) {
   const slide = contentSlide('04　モデルの選定 B', '外挿での安定性：GPRはデータから離れると平均に戻る', [
     '【6:30〜7:25】',
     '次に外挿です。非線形モデルで一番怖いのは、学習したことのない下地が来たときに、とんでもない予測を出すことです。FFでは予測がそのまま露光量になるので、危険です。',
-    `図は分かりやすさのため入力を NSG膜厚だけにした例です。灰色の部分が学習範囲の外です。5次の多項式回帰（オレンジ）は、範囲を出たとたんに大きく外れ、最大で約 ${f1(ex.poly_max_abs_error_outside_nm)} nm ずれます。`,
+    `図は分かりやすさのため入力を SiN膜厚だけにした例です。灰色の部分が学習範囲の外です。5次の多項式回帰（オレンジ）は、範囲を出たとたんに大きく外れ、最大で約 ${f1(ex.poly_max_abs_error_outside_nm)} nm ずれます。`,
     `一方 GPR（緑）は、データから離れるとゆっくり平均に戻ります。GPRも学習していない範囲を当てられるわけではなく、最大 ${f1(ex.gpr_max_abs_error_outside_nm)} nm ずれますが、発散はしません。`,
     `さらに大事なのは、帯で示した予測の不確かさが、学習範囲では約 ${f2(ex.gpr_std_inside_nm)} nm なのに、外に出ると ${f1(ex.gpr_std_edge_nm)} nm まで広がることです。モデル自身が「ここは自信がない」と教えてくれます。`,
     '運用では、不確かさがしきい値を超えたウェーハは FF をかけず公称の露光量にする、という安全策を入れられます。',
@@ -549,7 +554,7 @@ function bullets(slide, items, x, y, w, h, options = {}) {
   formula(slide, 'gpr_far', rx + 0.2, 5.12, 0.8);
   card(slide, rx, 5.85, rw, 0.85, C.navy);
   text(slide, '運用：不確かさが大きいウェーハは FFせず公称露光量に', rx + 0.2, 5.85, rw - 0.4, 0.85, { fontSize: 13.5, bold: true, color: C.white, valign: 'middle' });
-  text(slide, '説明のため入力を NSG膜厚の1つに絞った例', MARGIN_X, 1.5 + figHeight('fig_extrapolation.png', 7.3) + 0.05, 7.3, 0.28, { fontSize: 10.5, color: C.muted });
+  text(slide, '説明のため入力を SiN膜厚の1つに絞った例', MARGIN_X, 1.5 + figHeight('fig_extrapolation.png', 7.3) + 0.05, 7.3, 0.28, { fontSize: 10.5, color: C.muted });
 }
 
 // =====================================================================
@@ -629,7 +634,7 @@ function bullets(slide, items, x, y, w, h, options = {}) {
   const slide = contentSlide('06　交互作用の評価', 'Sobol感度解析とは：線幅のばらつきを「原因ごと」に分ける', [
     '【8:55〜9:50】',
     'ここから、モデルの中身の確認です。まず Sobol感度解析です。',
-    '考え方はシンプルで、線幅のばらつき（分散）という「全体のパイ」を、どの入力のせいかで切り分けます。左の帯は今回の結果で、ほとんどが NSG膜厚です。',
+    '考え方はシンプルで、線幅のばらつき（分散）という「全体のパイ」を、どの入力のせいかで切り分けます。左の帯は今回の結果で、大部分が SiN膜厚、次いで SiN屈折率です。',
     '一次効果 S_i は、その入力が単独で生むばらつきの割合です。総合効果 S_Ti は、他の入力との交互作用まで含めた割合です。',
     'S_Ti と S_i の差が、その入力がからむ交互作用の大きさです。また、一次効果を全部足して 1 に足りない分が、交互作用全体の割合になります。',
     '下地の入力を工程のばらつきどおりにたくさん振って、モデルに計算させることで求めます。モデル全体の「平均的な」効き方を見る方法です。',
@@ -640,9 +645,9 @@ function bullets(slide, items, x, y, w, h, options = {}) {
   const barX = MARGIN_X + 0.3;
   const barW = 5.6;
   const segs = [
-    [sob.gpr.first[I_NSG], C.teal, 'NSG膜厚'],
-    [sob.gpr.first[I_SIN], C.purple, 'SiN'],
-    [sumFirst - sob.gpr.first[I_NSG] - sob.gpr.first[I_SIN], C.gold, ''],
+    [sinFirst, C.teal, 'SiN膜厚'],
+    [sinIndexFirst, C.purple, '屈折率'],
+    [sumFirst - sinFirst - sinIndexFirst, C.gold, 'その他'],
     [interactionShare, C.coral, ''],
   ];
   let bx = barX;
@@ -653,9 +658,9 @@ function bullets(slide, items, x, y, w, h, options = {}) {
     bx += w;
   });
   const legend = [
-    [C.teal, 'NSG膜厚の一次効果（単独の効き）'],
-    [C.purple, 'SiN膜厚の一次効果'],
-    [C.gold, 'その他の入力の一次効果'],
+    [C.teal, 'SiN膜厚の一次効果（単独の効き）'],
+    [C.purple, 'SiN屈折率の一次効果'],
+    [C.gold, 'その他の入力の一次効果（主にNSG膜厚）'],
     [C.coral, '交互作用（組み合わせの効き）'],
   ];
   legend.forEach(([color, label], i) => {
@@ -695,7 +700,7 @@ function bullets(slide, items, x, y, w, h, options = {}) {
     '【9:50〜10:55】',
     'つぎに SHAP です。Sobol がモデル全体の平均を見るのに対して、SHAP はウェーハ1枚ごとの予測を説明します。',
     'たとえ話をすると、チームの成果を、メンバー一人ひとりの貢献に公平に分ける方法です。元はゲーム理論のシャープレイ値という考え方です。',
-    `右の図は、実際に予測したウェーハ1枚の例です。全ウェーハの平均の予測は ${f1(shap.base_value_nm)} nm です。このウェーハは NSG膜厚が ${f1(shap.example_x[I_NSG])} nm と薄いため、それだけで線幅を ${f2(shap.example_phi_nm[I_NSG])} nm 押し上げています。SiN膜厚の分などを足し合わせると、予測の ${f1(shap.example_prediction_nm)} nm にぴったり一致します。`,
+    `右の図は、実際に予測したウェーハ1枚の例です。全ウェーハの平均の予測は ${f1(shap.base_value_nm)} nm です。このウェーハは SiN膜厚が ${f1(shap.example_x[I_SIN])} nm と厚いため、それだけで線幅を ${f2(shap.example_phi_nm[I_SIN])} nm 押し上げています。SiN屈折率や NSG膜厚の分などを足し合わせると、予測の ${f1(shap.example_prediction_nm)} nm にぴったり一致します。`,
     'このように、SHAP値は必ず「平均＋各入力の分＝予測」になるので、単位も nm のまま読めて直感的です。',
     'さらに、各入力の分を「単独の効き」と「他の入力との組み合わせの効き」に分けることもできます。これが交互作用SHAPで、今回の交互作用の評価に使いました。',
   ].join('\n'));
@@ -734,18 +739,18 @@ function bullets(slide, items, x, y, w, h, options = {}) {
 // 14. 結果③ 交互作用の評価
 // =====================================================================
 {
-  const slide = contentSlide('06　交互作用の評価', '結果③　NSG膜厚の主効果が支配的。交互作用は小さい', [
+  const slide = contentSlide('06　交互作用の評価', '結果③　SiN膜厚・屈折率の主効果が支配的。交互作用は小さい', [
     '【10:55〜11:50】',
     '2つの方法で交互作用を評価した結果です。',
-    `左は Sobol 感度解析です。濃い色が一次効果、薄い色が交互作用の分（総合効果−一次効果）です。NSG膜厚の一次効果が ${f2(nsgFirst)} で、ばらつきの大部分を占めます。NSG膜厚がからむ交互作用は ${f2(nsgTotal - nsgFirst)} しかなく、交互作用全体でも分散の ${(interactionShare * 100).toFixed(1)}% です。`,
-    `右は交互作用SHAP の平均の大きさです。対角が主効果、対角以外が交互作用です。NSG膜厚の主効果は ${f2(nsgMainShap)} nm、最も大きい交互作用である NSG膜厚×SiN膜厚でも ${f2(nsgSinPair)} nm でした。`,
-    'どちらの方法でも、NSG膜厚の主効果が支配的で、交互作用はそれより十分小さい、という同じ結論になりました。',
-    '交互作用は小さいものの、ゼロではありません。NSG×SiN の分は重回帰では取れない分で、GPR の精度向上の一因になっています。',
+    `左は Sobol 感度解析です。濃い色が一次効果、薄い色が交互作用の分（総合効果−一次効果）です。SiN膜厚の一次効果が ${f2(sinFirst)}、SiN屈折率が ${f2(sinIndexFirst)} で、2つでばらつきの大部分を占めます。SiN膜厚がからむ交互作用は ${f2(sinTotal - sinFirst)}、SiN屈折率がからむ交互作用は ${f2(sinIndexTotal - sinIndexFirst)} しかなく、交互作用全体でも分散の ${(interactionShare * 100).toFixed(1)}% です。`,
+    `右は交互作用SHAP の平均の大きさです。対角が主効果、対角以外が交互作用です。SiN膜厚の主効果は ${f2(sinMainShap)} nm、SiN屈折率は ${f2(sinIndexMainShap)} nm、最も大きい交互作用である SiN膜厚×SiN屈折率でも ${f2(sinPair)} nm でした。`,
+    'どちらの方法でも、SiN膜厚と SiN屈折率の主効果が支配的で、交互作用はそれより十分小さい、という同じ結論になりました。',
+    '交互作用は小さいものの、ゼロではありません。最大の SiN膜厚×屈折率の分は、位相 2πnd/λ の掛け算から来るもので、重回帰では取れない分です。これがGPR の精度向上の一因になっています。',
     'また、リソシミュで同じ Sobol 解析をした値とも、ほぼ一致しています（表）。',
   ].join('\n'));
   demoTag(slide);
   const labels = ['NSG膜厚', 'NSG屈折率', 'SiN膜厚', 'SiN屈折率', '熱酸化膜厚', '熱酸化膜屈折率'];
-  const order = [0, 2, 1, 4, 3, 5];
+  const order = [2, 3, 0, 1, 4, 5];
   const inter = sob.gpr.total.map((t, i) => Math.max(t - sob.gpr.first[i], 0));
   slide.addChart(pres.charts.BAR, [
     { name: '一次効果 S_i', labels: order.map((i) => labels[i]), values: order.map((i) => Math.max(sob.gpr.first[i], 0)) },
@@ -766,8 +771,8 @@ function bullets(slide, items, x, y, w, h, options = {}) {
   const cell = (t, bold = false) => ({ text: t, options: { align: 'center', bold } });
   slide.addTable([
     [head(''), head('S_i（GPR）'), head('S_Ti（GPR）'), head('S_i（リソシミュ）'), head('S_Ti（リソシミュ）')],
-    [cell('NSG膜厚', true), cell(f2(sob.gpr.first[I_NSG]), true), cell(f2(sob.gpr.total[I_NSG])), cell(f2(sob.litho.first[I_NSG])), cell(f2(sob.litho.total[I_NSG]))],
-    [cell('SiN膜厚', true), cell(f2(sob.gpr.first[I_SIN])), cell(f2(sob.gpr.total[I_SIN])), cell(f2(sob.litho.first[I_SIN])), cell(f2(sob.litho.total[I_SIN]))],
+    [cell('SiN膜厚', true), cell(f2(sob.gpr.first[I_SIN]), true), cell(f2(sob.gpr.total[I_SIN])), cell(f2(sob.litho.first[I_SIN])), cell(f2(sob.litho.total[I_SIN]))],
+    [cell('SiN屈折率', true), cell(f2(sob.gpr.first[I_SIN_N]), true), cell(f2(sob.gpr.total[I_SIN_N])), cell(f2(sob.litho.first[I_SIN_N])), cell(f2(sob.litho.total[I_SIN_N]))],
     [cell('交互作用全体', true), { text: `1 − ΣS_i = ${interactionShare.toFixed(3)}`, options: { colspan: 2, align: 'center', bold: true, color: C.coral } },
       { text: `1 − ΣS_i = ${(1 - sob.litho.first.reduce((a, b) => a + b, 0)).toFixed(3)}`, options: { colspan: 2, align: 'center' } }],
   ], {
@@ -783,7 +788,7 @@ function bullets(slide, items, x, y, w, h, options = {}) {
   image(slide, 'fig_shap_interaction.png', rx + (rw - iw) / 2, 1.85, iw, ih);
   card(slide, rx, 5.75, rw, 0.95, C.navy);
   text(slide, [
-    { text: `主効果 NSG膜厚 ${f2(nsgMainShap)} nm ≫ 最大の交互作用 NSG×SiN ${f2(nsgSinPair)} nm`, options: { bold: true, color: C.white, breakLine: true } },
+    { text: `主効果 SiN膜厚 ${f2(sinMainShap)} nm ≫ 最大の交互作用 SiN膜厚×屈折率 ${f2(sinPair)} nm`, options: { bold: true, color: C.white, breakLine: true } },
     { text: '対角＝主効果、対角以外＝交互作用（2つの入力の組の合計）', options: { color: C.onDark, fontSize: 11 } },
   ], rx + 0.25, 5.8, rw - 0.5, 0.85, { fontSize: 13, valign: 'middle' });
 }
@@ -798,8 +803,8 @@ function bullets(slide, items, x, y, w, h, options = {}) {
     '最後に、モデルが「物理的に正しい理由で」当てているかを確認しました。予測精度が良くても、理由が物理と合っていなければ、条件が変わったときに信用できないからです。',
     '使ったのは SHAP の依存プロットです。横軸がその膜の膜厚、縦軸がその膜厚のせいで線幅が何 nm 動いたか（SHAP値）です。点1つがウェーハ1枚です。',
     '黒い線は、リソグラフィーシミュレーションで、同じ膜厚だけを動かしたときの線幅の変化です。紫の点線は重回帰の傾きです。',
-    `左の NSG膜厚では、SHAP の点がリソシミュの曲線にぴったり乗っています。一致度 R² は ${f2(dep.t_NSG.agreement_r2)} です。膜厚が厚い側で曲線が底を打って戻る形まで再現しており、直線の重回帰ではこれが表せません。`,
-    `右の SiN膜厚も、リソシミュの傾向と一致しています（R² ${f2(dep.t_SiN.agreement_r2)}）。点の色は NSG膜厚で、同じ SiN膜厚でも色によって縦に少し広がっています。この広がりが NSG膜厚との交互作用で、前のスライドの「小さいがゼロではない交互作用」と対応します。`,
+    `左の SiN膜厚では、SHAP の点がリソシミュの曲線にぴったり乗っています。一致度 R² は ${f2(dep.t_SiN.agreement_r2)} です。薄い側では平らで、厚い側で急に立ち上がる曲がり方まで再現しており、直線の重回帰ではこれが表せません。`,
+    `右の SiN屈折率も、リソシミュの傾向と一致しています（R² ${f2(dep.n_SiN.agreement_r2)}）。点の色はもう一方の SiN膜厚（右）・SiN屈折率（左）で、同じ横軸の値でも色によって縦に少し広がっています。この広がりが膜厚と屈折率の交互作用で、前のスライドの「小さいがゼロではない交互作用」と対応します。`,
     'つまり、GPR はデータだけから学習したにもかかわらず、物理と同じ傾向を学んでいる、ということです。',
   ].join('\n'));
   demoTag(slide);
@@ -809,8 +814,8 @@ function bullets(slide, items, x, y, w, h, options = {}) {
   const y0 = 1.45 + ih + 0.15;
   const items = [
     [C.navy, '横軸＝膜厚、縦軸＝その膜厚が線幅を何nm動かしたか（SHAP値）。点1つ＝ウェーハ1枚'],
-    [C.teal, `NSG膜厚：リソシミュの曲線に一致（R² ${f2(dep.t_NSG.agreement_r2)}）。底を打って戻る非線形まで再現。重回帰（紫の点線）は直線のみ`],
-    [C.purple, `SiN膜厚：傾向が一致（R² ${f2(dep.t_SiN.agreement_r2)}）。点の色（NSG膜厚）による縦の広がり＝交互作用`],
+    [C.teal, `SiN膜厚：リソシミュの曲線に一致（R² ${f2(dep.t_SiN.agreement_r2)}）。厚い側で立ち上がる非線形まで再現。重回帰（紫の点線）は直線のみ`],
+    [C.purple, `SiN屈折率：傾向が一致（R² ${f2(dep.n_SiN.agreement_r2)}）。点の色（SiN膜厚）による縦の広がり＝交互作用`],
   ];
   const cw = (CONTENT_W - 0.4) / 3;
   items.forEach(([color, body], i) => {
@@ -830,10 +835,10 @@ function bullets(slide, items, x, y, w, h, options = {}) {
   slide.background = { color: C.navy };
   text(slide, 'まとめと今後', MARGIN_X, 0.55, 8, 0.6, { fontSize: 28, bold: true, color: C.white });
   const items = [
-    [C.teal, 'メカニズム', '下地での光の干渉で、線幅はなめらかな非線形関数になり、膜どうしの交互作用もある'],
+    [C.teal, 'メカニズム', '界面の反射光と入射光の合成波で、線幅は膜厚・屈折率のなめらかな非線形関数になる（最大の因子はSiN）'],
     [C.gold, 'モデル', '指数2乗カーネルのGPRを採用。交互作用を自然に表し、外挿では平均に戻り不確かさも示す'],
     [C.coral, '効果', `予測誤差 ${f2(acc.mlr.rmse_nm)}→${f2(acc.gpr.rmse_nm)} nm、線幅3σ ${f1(ff.none)}→${f1(ff.gpr)} nm（重回帰FFは ${f1(ff.mlr)} nm）`],
-    [C.purple, '検証', `NSG膜厚の主効果（S = ${f2(nsgFirst)}）が支配的で交互作用は小さい。SHAP依存がリソシミュと一致`],
+    [C.purple, '検証', `SiN膜厚（S = ${f2(sinFirst)}）・屈折率（${f2(sinIndexFirst)}）の主効果が支配的で交互作用は小さい。SHAP依存がリソシミュと一致`],
   ];
   items.forEach(([color, head, body], i) => {
     const y = 1.45 + i * 0.95;
@@ -851,7 +856,7 @@ function bullets(slide, items, x, y, w, h, options = {}) {
     '【13:00〜13:40】',
     'まとめです。下地での光の干渉により、線幅は膜厚・屈折率のなめらかな非線形関数になり、交互作用も持ちます。',
     'これに合うモデルとして指数2乗カーネルのGPRを選びました。交互作用を自然に表し、外挿では平均に戻って不確かさも示します。',
-    'その結果、予測誤差と線幅ばらつきを重回帰より小さくでき、Sobol と SHAP で、NSG膜厚の主効果が支配的なこと、モデルの傾向がリソシミュと一致することを確認しました。',
+    'その結果、予測誤差と線幅ばらつきを重回帰より小さくでき、Sobol と SHAP で、SiN膜厚と SiN屈折率の主効果が支配的なこと、モデルの傾向がリソシミュと一致することを確認しました。',
     '今後は、他品種・他号機への展開と、不確かさを使った安全策の運用への組み込みを進めます。以上です。',
     '（残り約1分20秒は、質問が多そうな動画や SHAP のスライドに戻って補足する余裕として使えます）',
   ].join('\n'));
