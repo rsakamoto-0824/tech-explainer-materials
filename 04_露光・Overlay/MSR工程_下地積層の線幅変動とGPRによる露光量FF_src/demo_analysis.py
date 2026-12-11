@@ -42,7 +42,7 @@ SOBOL_BASE_SAMPLES = 8192
 # 計測ノイズ（1σ）と、下地では説明できない線幅のばらつき（1σ）
 MEASUREMENT_SIGMA = {"t_NSG": 0.3, "n_NSG": 0.0005, "t_SiN": 0.3, "n_SiN": 0.001, "t_OX": 0.1, "n_OX": 0.0005}
 CD_PROCESS_SIGMA_NM = 0.8
-SIN_OFFSET_NM = 4.0  # 図で SiN 膜厚を動かす幅
+SIN_INDEX_OFFSET = 0.08  # 図で SiN 屈折率を動かす幅（約2σ）
 
 # 図の体裁（スライドの配色に合わせる）
 INK = "#22223B"
@@ -71,6 +71,7 @@ plt.rcParams.update({
 LABELS = [tf.FEATURE_LABELS[k] for k in tf.FEATURES]
 I_NSG = tf.FEATURES.index("t_NSG")
 I_SIN = tf.FEATURES.index("t_SiN")
+I_SIN_N = tf.FEATURES.index("n_SiN")
 
 
 def sample_process(rng, n):
@@ -117,61 +118,66 @@ def save(fig, name):
 
 
 # ---------------------------------------------------------------- 物理の図
+def unit_of(feature):
+    return " [nm]" if feature.startswith("t_") else ""
+
+
 def figure_swing():
-    """NSG膜厚に対する線幅（SiN膜厚を変えた3本）。非線形と交互作用を示す。"""
-    t_grid = np.linspace(tf.NOMINAL["t_NSG"] - 35, tf.NOMINAL["t_NSG"] + 35, 260)
+    """SiN膜厚に対する線幅（SiN屈折率を変えた3本）。非線形と交互作用（膜厚×屈折率）を示す。"""
+    t_grid = np.linspace(tf.NOMINAL["t_SiN"] - 18, tf.NOMINAL["t_SiN"] + 18, 260)
     fig, ax = plt.subplots(figsize=(6.4, 3.8))
-    sin_step = SIN_OFFSET_NM
-    for offset, color, label in [(-sin_step, TEAL, f"SiN −{sin_step:.0f} nm"), (0, INK, "SiN 公称"), (sin_step, CORAL, f"SiN +{sin_step:.0f} nm")]:
-        cd = []
-        for t in t_grid:
-            p = dict(tf.NOMINAL, t_NSG=t, t_SiN=tf.NOMINAL["t_SiN"] + offset)
-            cd.append(tf.critical_dimension(p))
+    step = SIN_INDEX_OFFSET
+    nominal_n = tf.NOMINAL["n_SiN"]
+    for offset, color in [(-step, TEAL), (0, INK), (step, CORAL)]:
+        label = "SiN屈折率 公称" if offset == 0 else f"SiN屈折率 {nominal_n + offset:.2f}"
+        cd = [tf.critical_dimension(dict(tf.NOMINAL, t_SiN=t, n_SiN=nominal_n + offset)) for t in t_grid]
         ax.plot(t_grid, cd, color=color, lw=2.2, label=label)
-    low, high = tf.NOMINAL["t_NSG"] - 3 * tf.SIGMA["t_NSG"], tf.NOMINAL["t_NSG"] + 3 * tf.SIGMA["t_NSG"]
+    low, high = tf.NOMINAL["t_SiN"] - 3 * tf.SIGMA["t_SiN"], tf.NOMINAL["t_SiN"] + 3 * tf.SIGMA["t_SiN"]
     ax.axvspan(low, high, color=GOLD, alpha=0.25, lw=0)
     ax.text((low + high) / 2, ax.get_ylim()[1], "工程ばらつき ±3σ", ha="center", va="top", color=SUB, fontsize=10)
-    ax.set_xlabel("NSG膜厚 [nm]")
+    ax.set_xlabel("SiN膜厚 [nm]")
     ax.set_ylabel("線幅 [nm]（リソシミュ）")
     ax.legend(frameon=False, loc="upper left", fontsize=10)
     save(fig, "fig_swing.png")
 
 
 def figure_interaction_surface(mlr, gpr):
-    """(NSG膜厚, SiN膜厚) 面での線幅：リソシミュ・重回帰・GPR。"""
-    t_nsg = np.linspace(tf.NOMINAL["t_NSG"] - 3 * tf.SIGMA["t_NSG"], tf.NOMINAL["t_NSG"] + 3 * tf.SIGMA["t_NSG"], 61)
-    t_sin = np.linspace(tf.NOMINAL["t_SiN"] - 3 * tf.SIGMA["t_SiN"], tf.NOMINAL["t_SiN"] + 3 * tf.SIGMA["t_SiN"], 61)
-    grid_nsg, grid_sin = np.meshgrid(t_nsg, t_sin)
+    """(SiN膜厚, SiN屈折率) 面での線幅：リソシミュ・重回帰・GPR。"""
+    span = 3.5
+    t_axis = np.linspace(tf.NOMINAL["t_SiN"] - span * tf.SIGMA["t_SiN"], tf.NOMINAL["t_SiN"] + span * tf.SIGMA["t_SiN"], 61)
+    n_axis = np.linspace(tf.NOMINAL["n_SiN"] - span * tf.SIGMA["n_SiN"], tf.NOMINAL["n_SiN"] + span * tf.SIGMA["n_SiN"], 61)
+    grid_t, grid_n = np.meshgrid(t_axis, n_axis)
     base = np.array([tf.NOMINAL[k] for k in tf.FEATURES])
-    x = np.tile(base, (grid_nsg.size, 1))
-    x[:, I_NSG] = grid_nsg.ravel()
-    x[:, I_SIN] = grid_sin.ravel()
+    x = np.tile(base, (grid_t.size, 1))
+    x[:, I_SIN] = grid_t.ravel()
+    x[:, I_SIN_N] = grid_n.ravel()
     surfaces = [
         ("リソシミュ（物理）", tf.critical_dimension_array(x)),
         ("重回帰（線形）", mlr.predict(x)),
         ("GPR（指数2乗カーネル）", gpr.predict(x)),
     ]
-    levels = np.linspace(min(s.min() for _, s in surfaces), max(s.max() for _, s in surfaces), 15)
+    levels = np.linspace(min(v.min() for _, v in surfaces), max(v.max() for _, v in surfaces), 15)
     fig, axes = plt.subplots(1, 3, figsize=(11.5, 3.5), sharey=True)
     for ax, (title, values) in zip(axes, surfaces):
-        cs = ax.contourf(grid_nsg, grid_sin, values.reshape(grid_nsg.shape), levels=levels, cmap="viridis")
-        ax.contour(grid_nsg, grid_sin, values.reshape(grid_nsg.shape), levels=levels, colors="white", linewidths=0.4)
+        cs = ax.contourf(grid_t, grid_n, values.reshape(grid_t.shape), levels=levels, cmap="viridis")
+        ax.contour(grid_t, grid_n, values.reshape(grid_t.shape), levels=levels, colors="white", linewidths=0.4)
         ax.set_title(title, color=INK, fontsize=12)
-        ax.set_xlabel("NSG膜厚 [nm]")
+        ax.set_xlabel("SiN膜厚 [nm]")
         ax.grid(False)
-    axes[0].set_ylabel("SiN膜厚 [nm]")
+    axes[0].set_ylabel("SiN屈折率")
     cbar = fig.colorbar(cs, ax=axes, fraction=0.025, pad=0.02, format="%.0f")
     cbar.set_label("線幅 [nm]")
     save(fig, "fig_interaction_surface.png")
 
 
 def figure_extrapolation(rng):
-    """1次元（NSG膜厚のみ）で、学習範囲外の予測を多項式回帰とGPRで比べる。"""
-    train_t = rng.uniform(tf.NOMINAL["t_NSG"] - 12, tf.NOMINAL["t_NSG"] + 12, 25)
-    train_cd = np.array([tf.critical_dimension(dict(tf.NOMINAL, t_NSG=t)) for t in train_t])
+    """1次元（SiN膜厚のみ）で、学習範囲外の予測を多項式回帰とGPRで比べる。"""
+    nominal = tf.NOMINAL["t_SiN"]
+    train_t = rng.uniform(nominal - 2.5 * tf.SIGMA["t_SiN"], nominal + 2.5 * tf.SIGMA["t_SiN"], 25)
+    train_cd = np.array([tf.critical_dimension(dict(tf.NOMINAL, t_SiN=t)) for t in train_t])
     train_cd += rng.normal(0, CD_PROCESS_SIGMA_NM, len(train_t))
-    grid = np.linspace(tf.NOMINAL["t_NSG"] - 35, tf.NOMINAL["t_NSG"] + 35, 400)
-    truth = np.array([tf.critical_dimension(dict(tf.NOMINAL, t_NSG=t)) for t in grid])
+    grid = np.linspace(nominal - 22, nominal + 22, 400)
+    truth = np.array([tf.critical_dimension(dict(tf.NOMINAL, t_SiN=t)) for t in grid])
 
     poly = PolynomialFeatures(5)
     scaler = StandardScaler().fit(train_t[:, None])
@@ -196,7 +202,7 @@ def figure_extrapolation(rng):
     ax.text((grid[0] + low) / 2, y_high - 3, "外挿", ha="center", va="top", color=SUB, fontsize=11)
     ax.text((grid[-1] + high) / 2, y_high - 3, "外挿", ha="center", va="top", color=SUB, fontsize=11)
     ax.text((low + high) / 2, y_high - 3, "学習範囲（内挿）", ha="center", va="top", color=SUB, fontsize=11)
-    ax.set_xlabel("NSG膜厚 [nm]")
+    ax.set_xlabel("SiN膜厚 [nm]")
     ax.set_ylabel("線幅 [nm]")
     ax.legend(frameon=False, fontsize=8.5, loc="upper left", bbox_to_anchor=(0.0, 0.9), ncol=1)
     save(fig, "fig_extrapolation.png")
@@ -376,8 +382,8 @@ def litho_partial_dependence(feature_index, grid, background):
 def figure_shap_dependence(x_test, phi, background, mlr):
     results = {}
     fig, axes = plt.subplots(1, 2, figsize=(11.6, 3.9), gridspec_kw={"wspace": 0.42})
-    for ax, idx in zip(axes, [I_NSG, I_SIN]):
-        color_idx = I_SIN if idx == I_NSG else I_NSG
+    for ax, idx in zip(axes, [I_SIN, I_SIN_N]):
+        color_idx = I_SIN_N if idx == I_SIN else I_SIN
         grid = np.linspace(x_test[:, idx].min(), x_test[:, idx].max(), 60)
         pd_litho = litho_partial_dependence(idx, grid, background)
         center = np.mean(np.interp(background[:, idx], grid, pd_litho, left=pd_litho[0], right=pd_litho[-1]))
@@ -389,10 +395,10 @@ def figure_shap_dependence(x_test, phi, background, mlr):
         ax.plot(grid, pd_litho, color=INK, lw=2.4, label="リソシミュの傾向")
         ax.plot(grid, mlr_line, color=PURPLE, lw=1.6, ls="--", label="重回帰の傾向（直線）")
         ax.axhline(0, color=MUTED, lw=0.8)
-        ax.set_xlabel(f"{LABELS[idx]} [nm]")
+        ax.set_xlabel(f"{LABELS[idx]}{unit_of(tf.FEATURES[idx])}")
         ax.set_ylabel(f"{LABELS[idx]}のSHAP値 [nm]")
         cbar = fig.colorbar(sc, ax=ax, fraction=0.046, pad=0.02)
-        cbar.set_label(f"{LABELS[color_idx]} [nm]")
+        cbar.set_label(f"{LABELS[color_idx]}{unit_of(tf.FEATURES[color_idx])}")
         ax.legend(frameon=False, fontsize=9, loc="upper left")
         litho_at_points = np.interp(x_test[:, idx], grid, pd_litho)
         resid = phi[:, idx] - litho_at_points

@@ -25,10 +25,10 @@ NOMINAL = {
     "t_SiN": 63.0, "n_SiN": 2.080,
     "t_OX": 8.0, "n_OX": 1.475,
 }
-# 工程のばらつき（1σ、デモ用の仮定値）
+# 工程のばらつき（1σ、デモ用の仮定値）。SiN は膜厚・屈折率とも大きくばらつき、線幅への影響が最大
 SIGMA = {
-    "t_NSG": 5.0, "n_NSG": 0.004,
-    "t_SiN": 1.5, "n_SiN": 0.008,
+    "t_NSG": 1.0, "n_NSG": 0.003,
+    "t_SiN": 3.0, "n_SiN": 0.040,
     "t_OX": 0.3, "n_OX": 0.003,
 }
 FEATURES = list(NOMINAL.keys())
@@ -40,7 +40,7 @@ FEATURE_LABELS = {
 
 # 露光量と線幅の関係: CD = CD0 - BETA * ln(底部の光の量 / 公称の底部の光の量)
 CD_NOMINAL_NM = 1000.0
-CD_DOSE_SLOPE_NM = 60.0  # 底部の光の量が 1% 増えると約 0.6 nm 細る
+CD_DOSE_SLOPE_NM = 90.0  # 底部の光の量が 1% 増えると約 0.9 nm 細る
 
 
 def layer_matrix(n_complex, thickness_nm):
@@ -108,3 +108,31 @@ def critical_dimension(params, dose_ratio=1.0):
 def critical_dimension_array(x_matrix):
     """各行が FEATURES 順の入力のとき、線幅の配列を返す。"""
     return np.array([critical_dimension(dict(zip(FEATURES, row))) for row in x_matrix])
+
+
+INTERFACE_LABELS = ["レジスト／NSG", "NSG／SiN", "SiN／熱酸化膜", "熱酸化膜／Si"]
+
+
+def fresnel(n_upper, n_lower):
+    return (n_upper - n_lower) / (n_upper + n_lower)
+
+
+def reflection_components(params):
+    """レジスト底部から見た反射を、界面ごとの1回反射の成分と、多重反射の残りに分ける（動画の説明用）。
+
+    界面 j で1回だけ反射して戻る光 = r_j × (上の界面を往復で通る透過) × (往復の位相遅れ)。
+    全部の成分と多重反射の残りを足すと、特性行列法で求めた下地の反射係数に一致する。
+    """
+    layers = underlayer_stack(params)
+    indices = [RESIST_N] + [n for n, _ in layers] + [SILICON_N]
+    components = []
+    carry = 1.0 + 0j
+    for j in range(len(indices) - 1):
+        r_j = fresnel(indices[j], indices[j + 1])
+        components.append(carry * r_j)
+        if j < len(layers):
+            n_layer, d_layer = layers[j]
+            delta = 2 * np.pi * n_layer * d_layer / WAVELENGTH_NM
+            carry = carry * (1 - r_j ** 2) * np.exp(-2j * delta)
+    total = resist_fields(params)["r_bottom"]
+    return {"components": np.array(components), "multiple": total - sum(components), "total": total}
