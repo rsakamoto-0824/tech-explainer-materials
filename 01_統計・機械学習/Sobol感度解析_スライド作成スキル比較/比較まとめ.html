@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sobol感度解析とは：スライド作成プラグイン4種の比較</title>
+<style>
+  :root{
+    --ink:#1f2933; --ink-soft:#52606d; --line:#d9e2ec; --paper:#ffffff; --field:#f5f7fa;
+    --accent:#2f6f8f; --accent-wash:#e3f0f6; --good:#2e7d32; --warn:#b26a00;
+    --toc-width:250px; --content-max:1100px;
+    --font-body:"Hiragino Sans","Meiryo UI","Meiryo",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:var(--font-body);color:var(--ink);background:var(--field);line-height:1.75}
+  nav.toc{position:fixed;top:0;left:0;bottom:0;width:var(--toc-width);overflow-y:auto;
+    background:var(--paper);border-right:1px solid var(--line);padding:24px 18px}
+  nav.toc h2{font-size:14px;margin:0 0 12px;color:var(--ink-soft)}
+  nav.toc ol{margin:0;padding-left:20px;font-size:14px}
+  nav.toc li{margin:6px 0}
+  nav.toc a{color:var(--ink);text-decoration:none}
+  nav.toc a:hover,nav.toc a:focus-visible{color:var(--accent);text-decoration:underline}
+  main{margin-left:var(--toc-width);padding:32px 40px 80px}
+  .wrap{max-width:var(--content-max)}
+  h1{font-size:28px;margin:0 0 8px}
+  h2{font-size:22px;margin:48px 0 12px;padding-bottom:6px;border-bottom:2px solid var(--line)}
+  h3{font-size:17px;margin:28px 0 8px}
+  .lead{color:var(--ink-soft);margin:0 0 20px}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:18px 22px;margin:14px 0}
+  .reco{border-left:6px solid var(--accent);background:var(--accent-wash)}
+  .reco strong{font-size:18px}
+  table{border-collapse:collapse;width:100%;background:var(--paper);font-size:14px}
+  th,td{border:1px solid var(--line);padding:8px 10px;vertical-align:top;text-align:left}
+  th{background:#eef2f6}
+  tbody th{white-space:nowrap}
+  .table-scroll{overflow-x:auto}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+  .grid figure{margin:0;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:6px}
+  .grid img{width:100%;height:auto;display:block;border-radius:3px}
+  .grid figcaption{font-size:12px;color:var(--ink-soft);margin-top:4px}
+  .good{color:var(--good);font-weight:600}
+  .warn{color:var(--warn);font-weight:600}
+  code{background:#eef2f6;padding:1px 5px;border-radius:3px;font-size:90%}
+  ul{padding-left:22px}
+  #to-top{position:fixed;right:20px;bottom:20px;padding:10px 14px;border:none;border-radius:24px;
+    background:var(--accent);color:#fff;font-size:14px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+  #to-top:focus-visible{outline:3px solid #f0b429;outline-offset:2px}
+  @media (max-width:860px){
+    nav.toc{position:static;width:auto;border-right:none;border-bottom:1px solid var(--line)}
+    main{margin-left:0;padding:20px 16px 80px}
+  }
+</style>
+</head>
+<body id="top">
+<nav class="toc" aria-label="目次">
+  <h2>目次</h2>
+  <ol>
+    <li><a href="#summary">結論とおすすめ</a></li>
+    <li><a href="#table">比較表</a></li>
+    <li><a href="#htmldeck">htmldeck</a></li>
+    <li><a href="#pptx">pptx-deck-plugin</a></li>
+    <li><a href="#frontend">frontend-design</a></li>
+    <li><a href="#slideops">SlideOps</a></li>
+    <li><a href="#method">進め方と共通の条件</a></li>
+    <li><a href="#notes">確認できていないこと・注意</a></li>
+    <li><a href="#files">ファイルの場所</a></li>
+  </ol>
+</nav>
+
+<main>
+<div class="wrap">
+  <h1>Sobol感度解析とは：スライド作成プラグイン4種の比較</h1>
+  <p class="lead">同じ内容（目的・分散分解・一次効果と総合効果・推定方法・Ishigami 関数の例・注意点）を4つのプラグインで作り、全スライドを画像にして比べました。作成日：2026年12月11日。</p>
+
+  <h2 id="summary">結論とおすすめ</h2>
+  <div class="card reco">
+    <p><strong>おすすめ：pptx-deck-plugin</strong></p>
+    <p>4つのうち、PowerPointで開いて文字・図・表をそのまま直せるのはこれだけです。会社ではPowerPointとM365 Copilotが使えるので、ここで作ったファイルを会社で直して使い続けられます。下付き文字（Sᵢ、S<sub>Ti</sub>）も本物の下付きで入り、作業の手間も4つの中で軽いほうでした。</p>
+    <p>見た目の完成度は HTML の3つ（特に frontend-design）のほうが上です。画面で見せるだけで、あとから直す予定がない資料なら frontend-design、ソースコードとの対応を残したい技術資料なら SlideOps も向いています。htmldeck は手順と検査が非常に厳しく、日本語の1回きりの資料には重すぎます。</p>
+  </div>
+
+  <h2 id="table">比較表</h2>
+  <div class="table-scroll">
+  <table>
+    <thead>
+      <tr><th>観点</th><th>htmldeck</th><th>pptx-deck-plugin</th><th>frontend-design</th><th>SlideOps</th></tr>
+    </thead>
+    <tbody>
+      <tr><th>できたもの</th><td>HTML 1ファイル（6枚＋目次・読み物表示）</td><td>PowerPoint 7枚（表紙つき）</td><td>HTML 1ファイル（6枚）</td><td>HTML 1ファイル（7枚、表紙つき）</td></tr>
+      <tr><th>見た目</th><td>落ち着いた紙色と明朝体。整っているが英語前提の作りで、日本語の見出しや英字の小見出し（大文字化）に違和感が残る</td><td>標準的なビジネス資料。カード・流れ図・表がはっきりしていて読みやすいが、HTML勢より平凡</td><td><span class="good">4つで一番凝っている。</span>「分散の棒」を何枚もの図で使い回し、話がつながって見える</td><td>白地に罫線の落ち着いた表示。コードの抜粋と出典の印が入り、技術文書らしい</td></tr>
+      <tr><th>編集のしやすさ</th><td><span class="warn">難しい。</span>約30万字の1ファイルに部品・検査用の目印が入っていて、手で直すと検査が通らなくなりやすい。直すなら <code>_src</code> を直して作り直す</td><td><span class="good">PowerPointでそのまま直せる。</span>作り直すなら <code>_src/build_deck.js</code></td><td>HTMLを直接直す。ファイルが小さく構造が素直なので、HTMLが読めれば直しやすい</td><td><code>_src/slides.html</code> を直して作り直す。コードの抜粋は元のコードが変わると検査で「古い」と分かる</td></tr>
+      <tr><th>数式・図</th><td>図はSVGで自作。下付きはHTMLとSVGで手作業。数式専用の仕組みはない</td><td>下付き・上付きを文字の書式で入れられる。図は図形の組み合わせ</td><td>数式は記号と斜体で手組み。図はSVGと動き（区切りが伸びる演出）</td><td>数式は文字で手組み。図は罫線・表・コード抜粋が中心（Mermaid図は追加の仕組みが必要で今回は未使用）</td></tr>
+      <tr><th>作る手間</th><td><span class="warn">最大。</span>質問2つ・確認の止まり所2回・仕様書2つ・検査7種類。日本語では外せない不合格が3件残る</td><td>中。生成スクリプト＋後処理（PowerPointが崩れないための修正）が必要</td><td>小〜中。計画→ありがちな見た目の見直し→作成→自己点検。道具はいらない</td><td>中。雛形への差し込み＋出典の印つけ（<code>cite.py</code>）＋検査</td></tr>
+      <tr><th>外部への送信</th><td>なし（フォントもファイルに埋め込み）</td><td>なし</td><td>なし</td><td>なし（Mermaid を使う場合だけ npx でパッケージを取得）</td></tr>
+      <tr><th>検査の結果</th><td>主検査で不合格3件（下記）。そのほかの検査は合格</td><td>形の検査・PowerPointの妥当性検査ともに合格</td><td>専用の検査はなし。画像で目視確認</td><td>出典3件すべて最新、構造の検査も合格</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2 id="htmldeck">htmldeck</h2>
+  <p>英語の発表資料向けの、とても厳格な作り方です。仕様書（<code>foundation.md</code>・<code>slides.md</code>）を書いてから作り、120以上の規則で自動検査します。</p>
+  <ul>
+    <li>本来は途中2回、ユーザーの確認で止まります。今回は比較のため、「進めて」の指示を受けて止めずに進めました。</li>
+    <li>残った不合格は3件で、どれも道具が英語しか想定していないためです。
+      <ul>
+        <li>DS-008：英字だけの資料を前提にしている。</li>
+        <li>DS-202：文の終わりを「.」で数えるので、「。」で終わる日本語は「1文ではない」と判定される。</li>
+        <li>DS-164：開閉ボタンの名前を英字の数で数えるので、日本語の名前は「名前がない」と判定される。</li>
+      </ul>
+    </li>
+    <li>見出しは6語以内という規則も、日本語の長い一文の見出しでは意図と合いません（検査上は合格）。</li>
+  </ul>
+  <div class="grid">
+    <figure><img src="screenshots/htmldeck_01.png" alt="htmldeck 1枚目：目的" loading="lazy"><figcaption>1 目的</figcaption></figure>
+    <figure><img src="screenshots/htmldeck_02.png" alt="htmldeck 2枚目：分散分解" loading="lazy"><figcaption>2 分散分解</figcaption></figure>
+    <figure><img src="screenshots/htmldeck_03.png" alt="htmldeck 3枚目：一次効果と総合効果" loading="lazy"><figcaption>3 一次効果と総合効果</figcaption></figure>
+    <figure><img src="screenshots/htmldeck_04.png" alt="htmldeck 4枚目：推定方法" loading="lazy"><figcaption>4 推定方法</figcaption></figure>
+    <figure><img src="screenshots/htmldeck_05.png" alt="htmldeck 5枚目：Ishigami 関数" loading="lazy"><figcaption>5 例（Ishigami 関数）</figcaption></figure>
+    <figure><img src="screenshots/htmldeck_06.png" alt="htmldeck 6枚目：注意点" loading="lazy"><figcaption>6 注意点</figcaption></figure>
+  </div>
+
+  <h2 id="pptx">pptx-deck-plugin</h2>
+  <p>pptxgenjs でPowerPointを作るスクリプトを書き、後処理で整えます。色は緑系、文字は Meiryo UI です。</p>
+  <ul>
+    <li>形の検査（<code>qa_deck.py</code>）とPowerPointの妥当性検査（<code>validate.py</code>）は合格です。</li>
+    <li>画像は LibreOffice で描いたもので、フォントが置き換わっています。4枚目の流れ図2番の下付き・上付きの重なりが少し不自然です。</li>
+  </ul>
+  <div class="grid">
+    <figure><img src="screenshots/pptx-deck_01.png" alt="pptx-deck 1枚目：表紙" loading="lazy"><figcaption>1 表紙</figcaption></figure>
+    <figure><img src="screenshots/pptx-deck_02.png" alt="pptx-deck 2枚目：目的" loading="lazy"><figcaption>2 目的</figcaption></figure>
+    <figure><img src="screenshots/pptx-deck_03.png" alt="pptx-deck 3枚目：分散分解" loading="lazy"><figcaption>3 分散分解</figcaption></figure>
+    <figure><img src="screenshots/pptx-deck_04.png" alt="pptx-deck 4枚目：一次効果と総合効果" loading="lazy"><figcaption>4 一次効果と総合効果</figcaption></figure>
+    <figure><img src="screenshots/pptx-deck_05.png" alt="pptx-deck 5枚目：推定方法" loading="lazy"><figcaption>5 推定方法</figcaption></figure>
+    <figure><img src="screenshots/pptx-deck_06.png" alt="pptx-deck 6枚目：Ishigami 関数" loading="lazy"><figcaption>6 例（Ishigami 関数）</figcaption></figure>
+    <figure><img src="screenshots/pptx-deck_07.png" alt="pptx-deck 7枚目：注意点" loading="lazy"><figcaption>7 注意点</figcaption></figure>
+  </div>
+
+  <h2 id="frontend">frontend-design</h2>
+  <p>見た目の方針を先に決め、「AIが作りがちな見た目」になっていないかを見直してから作ります。最初の案（クリーム色・明朝体・新聞風）はありがちだったため捨て、方眼紙風の背景に、入力ごとの色（藍・黄土・交互作用は赤紫）を決めました。決めた内容は <code>デザイン計画.md</code> に残しています。</p>
+  <div class="grid">
+    <figure><img src="screenshots/frontend-design_01.png" alt="frontend-design 1枚目：目的" loading="lazy"><figcaption>1 目的</figcaption></figure>
+    <figure><img src="screenshots/frontend-design_02.png" alt="frontend-design 2枚目：分散分解" loading="lazy"><figcaption>2 分散分解</figcaption></figure>
+    <figure><img src="screenshots/frontend-design_03.png" alt="frontend-design 3枚目：一次効果と総合効果" loading="lazy"><figcaption>3 一次効果と総合効果</figcaption></figure>
+    <figure><img src="screenshots/frontend-design_04.png" alt="frontend-design 4枚目：推定方法" loading="lazy"><figcaption>4 推定方法</figcaption></figure>
+    <figure><img src="screenshots/frontend-design_05.png" alt="frontend-design 5枚目：Ishigami 関数" loading="lazy"><figcaption>5 例（Ishigami 関数）</figcaption></figure>
+    <figure><img src="screenshots/frontend-design_06.png" alt="frontend-design 6枚目：注意点" loading="lazy"><figcaption>6 注意点</figcaption></figure>
+  </div>
+
+  <h2 id="slideops">SlideOps</h2>
+  <p>雛形のHTMLにスライドを差し込み、ソースコードの抜粋に「どのファイルの何行目か」と内容の指紋（ハッシュ）を付けます。元のコードが変わると検査で「古い」と分かります。</p>
+  <ul>
+    <li>抜粋したのは sobol-sensitivity-analyzer の <code>sampling.py</code>・<code>estimators.py</code>・<code>benchmark.py</code> の3か所です。3件とも最新と判定されました（コミット 55f445a）。</li>
+    <li>画像には、画面下の移動ボタンと操作の案内も写っています。</li>
+  </ul>
+  <div class="grid">
+    <figure><img src="screenshots/SlideOps_01.png" alt="SlideOps 1枚目：表紙" loading="lazy"><figcaption>1 表紙</figcaption></figure>
+    <figure><img src="screenshots/SlideOps_02.png" alt="SlideOps 2枚目：目的" loading="lazy"><figcaption>2 目的</figcaption></figure>
+    <figure><img src="screenshots/SlideOps_03.png" alt="SlideOps 3枚目：分散分解" loading="lazy"><figcaption>3 分散分解</figcaption></figure>
+    <figure><img src="screenshots/SlideOps_04.png" alt="SlideOps 4枚目：一次効果と総合効果" loading="lazy"><figcaption>4 一次効果と総合効果</figcaption></figure>
+    <figure><img src="screenshots/SlideOps_05.png" alt="SlideOps 5枚目：推定方法" loading="lazy"><figcaption>5 推定方法</figcaption></figure>
+    <figure><img src="screenshots/SlideOps_06.png" alt="SlideOps 6枚目：Ishigami 関数" loading="lazy"><figcaption>6 例（Ishigami 関数）</figcaption></figure>
+    <figure><img src="screenshots/SlideOps_07.png" alt="SlideOps 7枚目：注意点" loading="lazy"><figcaption>7 注意点</figcaption></figure>
+  </div>
+
+  <h2 id="method">進め方と共通の条件</h2>
+  <ul>
+    <li>内容は <code>共通の内容.md</code> に1つにまとめ、4つとも同じ見出し・数式・数値を使いました。</li>
+    <li>Ishigami 関数の数値は、sobol-sensitivity-analyzer の <code>run_sobol.py check</code> を実際に動かした結果です。条件は N = 8192、Sobol列、40,960 回で、理論値との差は最大 0.0003 でした。</li>
+    <li>どのプラグインも、それぞれのスキルの手順書（SKILL.md）を読んで、その手順どおりに作りました。似た名前の別スキルでは代用していません。</li>
+    <li>画像の撮り方は2通りです。
+      <ul>
+        <li>HTMLの3つ：ネットにつながない Chrome で撮影。htmldeck は付属の <code>render.py</code>、残りの2つは <code>_src/shoot_hash_deck.sh</code> を使いました。</li>
+        <li>PowerPoint：LibreOffice でPDFにしてから画像にしました。</li>
+      </ul>
+    </li>
+  </ul>
+
+  <h2 id="notes">確認できていないこと・注意</h2>
+  <ul>
+    <li><span class="warn">PowerPoint本体ではまだ開いていません。</span>画像は LibreOffice で描いたものです。</li>
+    <li>4つのプラグインは、この端末の Claude Code にユーザー単位でインストールし、有効にしました。この比較フォルダの外の設定が変わっています。
+      <ul>
+        <li>pptx-deck-plugin は配布元に登録情報がなかったため、<code>~/.claude/local-plugins</code> に手元用の登録を作りました。</li>
+        <li>SlideOps は 1.1.2（コミット 8891255）が入りました。事前に内容を確認した版（6020266）より新しいものです。</li>
+      </ul>
+    </li>
+    <li>外部へデータを送るサービス（Slidely、Presenton）は対象外にしました。</li>
+  </ul>
+
+  <h2 id="files">ファイルの場所</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>プラグイン</th><th>成果物</th><th>作り直し方</th></tr></thead>
+    <tbody>
+      <tr><td>htmldeck</td><td><code>1_htmldeck/sobol-variance-shares.html</code>（仕様書2つも同じ場所）</td><td><code>bash 1_htmldeck/_src/build_deck.sh</code></td></tr>
+      <tr><td>pptx-deck-plugin</td><td><code>2_pptx-deck/Sobol感度解析とは_pptx-deck.pptx</code></td><td><code>node _src/build_deck.js</code> → <code>python3 _src/postprocess.py</code>（pptxgenjs 4.0.1 が必要）</td></tr>
+      <tr><td>frontend-design</td><td><code>3_frontend-design/Sobol感度解析とは_frontend-design.html</code></td><td>HTMLを直接編集</td></tr>
+      <tr><td>SlideOps</td><td><code>4_SlideOps/Sobol感度解析とは_SlideOps.html</code></td><td><code>python3 4_SlideOps/_src/build_deck.py</code>（SlideOps プラグインが必要）</td></tr>
+    </tbody>
+  </table>
+  </div>
+</div>
+</main>
+
+<button id="to-top" type="button" aria-label="ページの先頭に戻る">▲ 先頭へ</button>
+<script>
+  document.getElementById("to-top").addEventListener("click", function () {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+</script>
+</body>
+</html>

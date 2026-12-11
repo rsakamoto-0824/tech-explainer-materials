@@ -1,0 +1,206 @@
+<!-- ============================================================ 1 — architecture view (A-10) -->
+<section class="slide" data-name="出力のばらつきを入力ごとに分ける" data-stage="0" aria-label="Slide 1">
+  <header>
+    <p class="eyebrow rise" style="--i:0"><span class="tick"></span>出力の分散と入力の関係</p>
+    <h2 class="headline rise" style="--i:1">Sobol感度解析は、出力のばらつきを「どの入力のせいか」に分けて数える</h2>
+    <p class="standfirst rise" style="--i:2">問い：どの入力を管理すれば、出力が一番安定するか。1点の傾き（局所感度）ではなく、入力の範囲全体を見る大域的感度解析です。</p>
+  </header>
+  <div class="body figwrap rise" style="--i:3">
+    <svg class="fig" preserveAspectRatio="xMinYMid meet" viewBox="0 0 1728 420" role="img"
+         aria-label="3つの入力 X1、X2、X3 がモデル f に入り、出力 Y がばらつく。出力の分散 V(Y) を1本の棒にして、X1 の分、X2 の分、X3 の分、組み合わせの分に区切る。幅は説明用。">
+      <defs><marker id="ar1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
+        orient="auto-start-reverse"><path class="quiet" d="M0 0 L10 5 L0 10 z"/></marker></defs>
+      <text class="name" x="0" y="40">入力 X₁</text>
+      <text class="name" x="0" y="100">入力 X₂</text>
+      <text class="name" x="0" y="160">入力 X₃</text>
+      <path class="quiet-s" stroke-width="2" d="M150 32 L408 92" marker-end="url(#ar1)"/>
+      <path class="quiet-s" stroke-width="2" d="M150 92 L408 96" marker-end="url(#ar1)"/>
+      <path class="quiet-s" stroke-width="2" d="M150 152 L408 100" marker-end="url(#ar1)"/>
+      <text class="lab" x="170" y="200">確率的にばらつく</text>
+      <rect class="quiet-s" x="420" y="62" width="200" height="68" rx="8" stroke-width="2"/>
+      <text class="name" x="520" y="106" text-anchor="middle">モデル f</text>
+      <path class="quiet-s" stroke-width="2" d="M620 96 L860 96" marker-end="url(#ar1)"/>
+      <text class="lab" x="640" y="80">計算する</text>
+      <text class="name" x="880" y="106">出力 Y がばらつく：分散 V(Y)</text>
+      <rect class="quiet" x="0" y="270" width="560" height="64"/>
+      <rect class="quiet" x="566" y="270" width="470" height="64"/>
+      <rect class="quiet" x="1042" y="270" width="300" height="64"/>
+      <rect class="accent" x="1348" y="270" width="380" height="64"/>
+      <text class="lab" x="0" y="372">X₁ の分</text>
+      <text class="lab" x="566" y="372">X₂ の分</text>
+      <text class="lab" x="1042" y="372">X₃ の分</text>
+      <text class="lab t-accent" x="1348" y="372">組み合わせの分</text>
+      <text class="lab" x="0" y="250">V(Y) を入力ごとの取り分（％）に区切る（幅は説明用）</text>
+    </svg>
+  </div>
+  <p class="bottom-line rise" style="--i:4"><b>出力の分散 V(Y) を、入力ごとの取り分（％）に分ける。</b></p>
+  <p class="provenance"><span class="sources sources--one"><svg class="sources-mark" aria-hidden="true"><use href="#i-source"/></svg><span class="sources-box" id="src1"><span class="sources-item">共通の内容（比較用の原稿）</span></span></span></p>
+</section>
+
+<!-- ============================================================ 2 — architecture view (A-10) -->
+<section class="slide" data-name="分散は単独の分と組み合わせの分の和" data-stage="1" aria-label="Slide 2">
+  <header>
+    <p class="eyebrow rise" style="--i:0"><span class="tick"></span>分散分解</p>
+    <h2 class="headline rise" style="--i:1">入力が独立なら、出力の分散は「単独の分」と「組み合わせの分」の和に分かれる</h2>
+    <p class="standfirst rise" style="--i:2">前提は入力どうしの独立です（Sobol分解・Hoeffding分解）。</p>
+  </header>
+  <div class="body figwrap rise" style="--i:3">
+    <svg class="fig" preserveAspectRatio="xMinYMid meet" viewBox="0 0 1728 420" role="img"
+         aria-label="式 V(Y) = Σ Vi + Σ Vij + … + V12…d。分散の棒は、入力単独の分 V1、V2 と、組み合わせの分 V12 などに分かれる。">
+      <text class="name" x="0" y="50">V(Y) = Σ Vᵢ + Σ Vᵢⱼ + … + V₁₂…d</text>
+      <rect class="quiet" x="0" y="130" width="640" height="64"/>
+      <rect class="quiet" x="646" y="130" width="560" height="64"/>
+      <rect class="accent" x="1212" y="130" width="400" height="64"/>
+      <rect class="quiet" x="1618" y="130" width="110" height="64"/>
+      <text class="lab" x="0" y="232">単独の分 V₁</text>
+      <text class="lab" x="646" y="232">単独の分 V₂</text>
+      <text class="lab t-accent" x="1212" y="232">組み合わせの分 V₁₂</text>
+      <text class="lab" x="1618" y="232">…</text>
+      <text class="val" x="0" y="320">Vᵢ = V( E[Y | Xᵢ] )：Xᵢ だけを決めたときの、出力の平均の動き</text>
+      <text class="val" x="0" y="370">Vᵢⱼ など：2つ以上の入力がそろって初めて出る動き（交互作用）</text>
+    </svg>
+  </div>
+  <p class="bottom-line rise" style="--i:4"><b>分散は、入力単独の分 Vᵢ と、組み合わせの分 Vᵢⱼ… の合計になる。</b></p>
+  <p class="provenance"><span class="sources sources--one"><svg class="sources-mark" aria-hidden="true"><use href="#i-source"/></svg><span class="sources-box" id="src2"><span class="sources-item">共通の内容（比較用の原稿）</span></span></span></p>
+</section>
+
+<!-- ============================================================ 3 — before / after (A-07) -->
+<section class="slide" data-name="総合効果と一次効果の差が交互作用" data-stage="1" aria-label="Slide 3">
+  <header>
+    <p class="eyebrow rise" style="--i:0"><span class="tick"></span>一次効果 Sᵢ と総合効果 S<sub>Ti</sub></p>
+    <h2 class="headline rise" style="--i:1">S<sub>Ti</sub> − Sᵢ が、その入力が関わる交互作用の大きさ</h2>
+    <p class="standfirst rise" style="--i:2">Sᵢ = Vᵢ / V(Y) は単独の取り分。S<sub>Ti</sub> = E[ V(Y | X~ᵢ) ] / V(Y) は、その入力が関わる分すべてです。</p>
+  </header>
+  <div class="body figwrap rise" style="--i:3">
+    <svg class="fig" preserveAspectRatio="xMinYMid meet" viewBox="0 0 1728 420" role="img"
+         aria-label="同じ分散の棒を2回描く。上は一次効果 Si の範囲で、Xi 単独の部分だけ。下は総合効果 STi の範囲で、Xi 単独の部分と Xi が関わる組み合わせの部分。違いは組み合わせの部分だけ。">
+      <text class="lab" x="0" y="30">一次効果 Sᵢ：単独の分だけ</text>
+      <rect class="quiet" x="0" y="48" width="620" height="56"/>
+      <rect class="quiet" x="626" y="48" width="380" height="56" style="opacity:.35"/>
+      <rect class="quiet" x="1012" y="48" width="716" height="56" style="opacity:.35"/>
+      <path class="accent-s" stroke-width="3" d="M0 118 L0 132 L620 132 L620 118"/>
+      <text class="lab" x="0" y="215">総合効果 S<tspan baseline-shift="sub" class="sb">Ti</tspan>：単独 ＋ 組み合わせ</text>
+      <rect class="quiet" x="0" y="233" width="620" height="56"/>
+      <rect class="accent" x="626" y="233" width="380" height="56"/>
+      <rect class="quiet" x="1012" y="233" width="716" height="56" style="opacity:.35"/>
+      <path class="accent-s" stroke-width="3" d="M0 303 L0 317 L1006 317 L1006 303"/>
+      <text class="lab t-accent" x="626" y="350">ここが S<tspan baseline-shift="sub" class="sb">Ti</tspan> − Sᵢ（交互作用）</text>
+      <text class="val" x="0" y="400">S<tspan baseline-shift="sub" class="sb">Ti</tspan> ≈ 0 なら固定してよい ／ Σ Sᵢ = 1 なら交互作用なし（1 − Σ Sᵢ が交互作用全体）</text>
+    </svg>
+  </div>
+  <p class="bottom-line rise" style="--i:4"><b>総合効果から一次効果を引いた差が、その入力の交互作用の取り分になる。</b></p>
+  <p class="provenance"><span class="sources sources--one"><svg class="sources-mark" aria-hidden="true"><use href="#i-source"/></svg><span class="sources-box" id="src3"><span class="sources-item">共通の内容（比較用の原稿）</span></span></span></p>
+</section>
+
+<!-- ============================================================ 4 — process / flow (A-08) -->
+<section class="slide" data-name="行列を入れ替えて N(d+2) 回で推定" data-stage="2" aria-label="Slide 4">
+  <header>
+    <p class="eyebrow rise" style="--i:0"><span class="tick"></span>推定方法：Saltelliサンプリングと Jansen 推定</p>
+    <h2 class="headline rise" style="--i:1">行列を2つ作って1列ずつ入れ替えれば、N(d+2) 回の計算で全部の指数が出る</h2>
+  </header>
+  <div class="body figwrap rise" style="--i:3">
+    <svg class="fig" preserveAspectRatio="xMinYMid meet" viewBox="0 0 1728 420" role="img"
+         aria-label="手順は3つ。1、独立な行列 A と B を N 行 d 列で作る。2、A の i 列目を B の i 列目に入れ替えた A_B^(i) を d 個作る。3、f(A)、f(B)、f(A_B^(i)) を合計 N(d+2) 回計算する。">
+      <defs><marker id="ar4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
+        orient="auto-start-reverse"><path class="quiet" d="M0 0 L10 5 L0 10 z"/></marker></defs>
+      <g>
+        <rect class="quiet" x="0" y="40" width="40" height="150" style="opacity:.55"/>
+        <rect class="quiet" x="46" y="40" width="40" height="150" style="opacity:.55"/>
+        <rect class="quiet" x="92" y="40" width="40" height="150" style="opacity:.55"/>
+        <text class="lab" x="0" y="225">A</text>
+        <rect class="quiet" x="180" y="40" width="40" height="150"/>
+        <rect class="quiet" x="226" y="40" width="40" height="150"/>
+        <rect class="quiet" x="272" y="40" width="40" height="150"/>
+        <text class="lab" x="180" y="225">B</text>
+        <text class="name" x="0" y="290">① 行列 A と B</text>
+        <text class="val t-soft" x="0" y="330">N 行 × d 列、Sobol列</text>
+      </g>
+      <path class="quiet-s" stroke-width="2" d="M360 115 L560 115" marker-end="url(#ar4)"/>
+      <text class="lab" x="372" y="98">i 列目を入れ替え</text>
+      <g>
+        <rect class="quiet" x="600" y="40" width="40" height="150" style="opacity:.55"/>
+        <rect class="accent" x="646" y="40" width="40" height="150"/>
+        <rect class="quiet" x="692" y="40" width="40" height="150" style="opacity:.55"/>
+        <text class="lab" x="600" y="225">A<tspan baseline-shift="sub" class="sb">B</tspan><tspan baseline-shift="super" class="sb">(2)</tspan>（2列目だけ B）</text>
+        <text class="name" x="600" y="290">② A<tspan baseline-shift="sub" class="sb">B</tspan><tspan baseline-shift="super" class="sb">(i)</tspan> を d 個</text>
+        <text class="val t-soft" x="600" y="330">A の i 列目を B の i 列目に</text>
+      </g>
+      <path class="quiet-s" stroke-width="2" d="M1000 115 L1180 115" marker-end="url(#ar4)"/>
+      <text class="lab" x="1012" y="98">全部を計算</text>
+      <g>
+        <text class="name" x="1220" y="105">f(A)、f(B)、f(A<tspan baseline-shift="sub" class="sb">B</tspan><tspan baseline-shift="super" class="sb">(i)</tspan>)</text>
+        <text class="name" x="1220" y="290">③ 合計 N(d+2) 回</text>
+        <text class="val t-soft" x="1220" y="330">それぞれ V(Y) で割って Sᵢ、S<tspan baseline-shift="sub" class="sb">Ti</tspan></text>
+      </g>
+    </svg>
+  </div>
+  <div class="disc" data-disc="derivation">
+    <button class="disc-btn" aria-expanded="false" aria-controls="p4">
+      <span class="disc-mark" aria-hidden="true"></span>
+      <span class="disc-label">推定式（Saltelli ほか 2010・Jansen 1999）</span>
+    </button>
+    <div class="disc-panel" id="p4" hidden>
+      <div class="row"><span class="k">一次効果</span><span>Vᵢ ≈ (1/N) Σⱼ f(B)ⱼ ( f(A<sub>B</sub><sup>(i)</sup>)ⱼ − f(A)ⱼ )。Saltelli ほか 2010。</span></div>
+      <div class="row"><span class="k">総合効果</span><span>V<sub>Ti</sub> ≈ (1/2N) Σⱼ ( f(A)ⱼ − f(A<sub>B</sub><sup>(i)</sup>)ⱼ )²。Jansen 1999。</span></div>
+      <div class="row"><span class="k">指数</span><span>それぞれを V(Y) で割って Sᵢ と S<sub>Ti</sub> にする。</span></div>
+    </div>
+  </div>
+  <p class="bottom-line rise" style="--i:4"><b>行列 A・B と、列を1本入れ替えた d 個の行列で、全部の Sᵢ と S<sub>Ti</sub> が出る。</b></p>
+  <p class="provenance"><span class="sources sources--one"><svg class="sources-mark" aria-hidden="true"><use href="#i-source"/></svg><span class="sources-box" id="src4"><span class="sources-item">共通の内容（比較用の原稿）</span></span></span></p>
+</section>
+
+<!-- ============================================================ 5 — single number (A-03) -->
+<section class="slide" data-name="x3 は組み合わせだけで効く" data-stage="3" aria-label="Slide 5">
+  <header>
+    <p class="eyebrow rise" style="--i:0"><span class="tick"></span>例：Ishigami 関数</p>
+    <h2 class="headline rise" style="--i:1">x₃ は単独では効かないが、x₁ との組み合わせで出力の24％を動かす</h2>
+    <p class="standfirst rise" style="--i:2">Y = sin x₁ + 7 sin² x₂ + 0.1 x₃⁴ sin x₁、x₁〜x₃ は独立に U(−π, π)。N = 8192、Sobol列、40,960 回。</p>
+  </header>
+  <div class="body stat">
+    <div class="stat-left rise" style="--i:3">
+      <p class="stat-figure">0.2437</p>
+      <p class="stat-unit">x₃ の総合効果 S<sub>T</sub></p>
+    </div>
+    <div class="stat-right rise" style="--i:4">
+      <table class="res">
+        <tr><th>入力</th><th>S₁ 推定</th><th>S₁ 理論</th><th>S<sub>T</sub> 推定</th><th>S<sub>T</sub> 理論</th></tr>
+        <tr><td>x₁</td><td>0.3138</td><td>0.3139</td><td>0.5573</td><td>0.5576</td></tr>
+        <tr><td>x₂</td><td>0.4424</td><td>0.4424</td><td>0.4424</td><td>0.4424</td></tr>
+        <tr><td>x₃</td><td>0.0001</td><td>0.0000</td><td>0.2437</td><td>0.2437</td></tr>
+      </table>
+      <p class="res-note">x₂ は単独の効果だけ（S₁ = S<sub>T</sub>）。x₁ の S<sub>T</sub> − S₁ = 0.24 は x₃ との交互作用の分。理論値との差は最大 0.0003。</p>
+    </div>
+  </div>
+  <p class="bottom-line rise" style="--i:5"><b>x₃ の一次効果は 0.0001、総合効果は 0.2437 だった。</b></p>
+  <p class="provenance"><span class="sources sources--one"><svg class="sources-mark" aria-hidden="true"><use href="#i-source"/></svg><span class="sources-box" id="src5"><span class="sources-item">共通の内容（比較用の原稿）</span></span></span></p>
+</section>
+
+<!-- ============================================================ 6 — verdict / close (A-14) -->
+<section class="slide close" data-name="独立性とサンプル数を確かめる" data-stage="4" aria-label="Slide 6">
+  <header>
+    <p class="eyebrow rise" style="--i:0"><span class="tick"></span>計算の前提と計算量</p>
+    <h2 class="headline rise" style="--i:1">使う前に「入力の独立性」と「サンプル数」を確かめる</h2>
+  </header>
+  <div class="body checks rise" style="--i:2">
+    <div class="check-col">
+      <p class="check-h">入力の独立性</p>
+      <p class="check-p">相関があると分散分解が一つに決まらず、指数の意味が変わる。相関がある場合は Shapley 効果など別の手法を検討する。</p>
+    </div>
+    <div class="check-col">
+      <p class="check-h">必要なサンプル数</p>
+      <p class="check-p">モデル計算は N(d+2) 回（d = 3、N = 8192 で 40,960 回）。N は 2 のべき乗にする。小さい指数はノイズに埋もれやすい（x₃ の S₁ 推定値 0.0001）。重いモデルはサロゲートを作ってから計算する。</p>
+    </div>
+  </div>
+  <div class="disc" data-disc="condition">
+    <button class="disc-btn" aria-expanded="false" aria-controls="p6">
+      <span class="disc-mark" aria-hidden="true"></span>
+      <span class="disc-label">値が落ち着いたかの確かめ方</span>
+    </button>
+    <div class="disc-panel" id="p6" hidden>
+      <div class="row"><span class="k">信頼区間</span><span>ブートストラップで信頼区間を出し、0 付近の値は区間と合わせて読む。</span></div>
+      <div class="row"><span class="k">収束</span><span>N/4・N/2・N で推定し直し、値が落ち着いているかを見る。</span></div>
+    </div>
+  </div>
+  <p class="bottom-line bottom-line--center rise" style="--i:3"><b>計算の前に、入力の相関と N(d+2) 回の計算ができるかを確かめる。</b></p>
+  <p class="provenance"><span class="sources sources--one"><svg class="sources-mark" aria-hidden="true"><use href="#i-source"/></svg><span class="sources-box" id="src6"><span class="sources-item">共通の内容（比較用の原稿）</span></span></span></p>
+</section>
