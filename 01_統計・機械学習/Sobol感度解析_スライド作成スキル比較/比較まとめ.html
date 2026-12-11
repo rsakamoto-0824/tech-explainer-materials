@@ -62,6 +62,8 @@
     <li><a href="#pptx">pptx-deck-plugin</a></li>
     <li><a href="#frontend">frontend-design</a></li>
     <li><a href="#slideops">SlideOps</a></li>
+    <li><a href="#one-page">1枚版の比較</a></li>
+    <li><a href="#theory-figure">理論と図解を並べた1枚</a></li>
     <li><a href="#method">進め方と共通の条件</a></li>
     <li><a href="#notes">確認できていないこと・注意</a></li>
     <li><a href="#files">ファイルの場所</a></li>
@@ -163,6 +165,48 @@
     <figure><img src="screenshots/SlideOps_07.png" alt="SlideOps 7枚目：注意点" loading="lazy"><figcaption>7 注意点</figcaption></figure>
   </div>
 
+  <h2 id="one-page">1枚版の比較</h2>
+  <p>同じ内容を1枚に縮めた原稿（<code>共通の内容_1枚.md</code>：見出し・5つの区画・結論）で、4つのスキルそれぞれに1枚の解説を作りました。</p>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>スキル</th><th>1枚の作り方</th><th>気づいたこと</th></tr></thead>
+    <tbody>
+      <tr><td>pptx-deck-plugin</td><td>上段3枚・下段2枚のカードと表、下に結論の帯</td><td>5つの区画がそのまま入り、PowerPointで直せる。形の検査は合格。並べただけの印象で、主役になる図はない</td></tr>
+      <tr><td>frontend-design</td><td>Ishigami 関数の実際の取り分の幅で描いた「分散の棒」を主役にし、上下の括弧で S と S<sub>T</sub> を示す</td><td><span class="good">1枚で一番わかりやすい。</span>差が交互作用であることが図だけで読める。画像にすると動きの途中が残ったため、1枚版では動きを外した</td></tr>
+      <tr><td>SlideOps</td><td>3枚のカード＋推定のコード（estimators.py）＋表＋結論</td><td>引用したコードは最新と判定。コードの実物があるので技術者向け。スキル自体は「1枚1論点」を勧めており、1枚にまとめるのは本来の使い方ではない</td></tr>
+      <tr><td>htmldeck</td><td>分散の棒を主役にし、3列の説明、推定値と理論値は開閉パネル</td><td>主検査の不合格は4件。日本語が原因の2件（DS-008・DS-202）に加え、1枚だけなので「枚数」（DS-081）と「矢印で次へ進む」（DS-166）が不合格になる</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p><b>1枚版のおすすめ：</b>配って直すなら pptx-deck-plugin、画面や印刷で1枚を見せるなら frontend-design です。</p>
+  <div class="grid">
+    <figure><img src="screenshots/1枚_pptx-deck.png" alt="pptx-deck-plugin の1枚版" loading="lazy"><figcaption>pptx-deck-plugin</figcaption></figure>
+    <figure><img src="screenshots/1枚_frontend-design.png" alt="frontend-design の1枚版" loading="lazy"><figcaption>frontend-design</figcaption></figure>
+    <figure><img src="screenshots/1枚_SlideOps.png" alt="SlideOps の1枚版" loading="lazy"><figcaption>SlideOps</figcaption></figure>
+    <figure><img src="screenshots/1枚_htmldeck.png" alt="htmldeck の1枚版" loading="lazy"><figcaption>htmldeck</figcaption></figure>
+  </div>
+
+  <h2 id="theory-figure">理論と図解を並べた1枚</h2>
+  <p>1枚を4つの段（分散分解・一次効果と総合効果・推定・例）に分け、各段の左に理論（式・定義）、右にその図を置いた版です。原稿は <code>共通の内容_理論と図解.md</code>。段2と段4の図は Ishigami 関数の実際の値で描いています。</p>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>スキル</th><th>作り方</th><th>気づいたこと</th></tr></thead>
+    <tbody>
+      <tr><td>pptx-deck-plugin</td><td>左に理論の白い枠、右に PowerPoint の図形で描いた図。下に注意点と結論の帯</td><td>図も PowerPoint の図形なので、あとから色や長さを直せる。形の検査は合格。字は小さめ（9〜9.5pt）</td></tr>
+      <tr><td>frontend-design</td><td>段ごとに「式 → 番号 → 図」を1本の横帯にし、境目にその段の色の線を通す</td><td><span class="good">式と図の対応が一番はっきりしている。</span>式は Times 斜体で大きく読める</td></tr>
+      <tr><td>SlideOps</td><td>左右のカードを4段。段3の理論は実際の推定コード（estimators.py）の引用</td><td>引用したコードは最新と判定。1枚に詰めたため、図と字が小さくなり、下の移動ボタンとの余白が少ない</td></tr>
+      <tr><td>htmldeck</td><td>段ごとに罫線で区切り、左に式、右に SVG の図。注意点は開閉パネル</td><td>主検査の不合格は6件。日本語由来（DS-008・DS-202・DS-164）、1枚だけ（DS-081・DS-166）に加え、左右に並べたため「図は本文の左端からそろえる」（DS-236）も不合格になる</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p><b>この形のおすすめ：</b>配って直すなら pptx-deck-plugin、見せる資料としては frontend-design です。</p>
+  <div class="grid">
+    <figure><img src="screenshots/理論と図解_pptx-deck.png" alt="pptx-deck-plugin の理論と図解の1枚" loading="lazy"><figcaption>pptx-deck-plugin</figcaption></figure>
+    <figure><img src="screenshots/理論と図解_frontend-design.png" alt="frontend-design の理論と図解の1枚" loading="lazy"><figcaption>frontend-design</figcaption></figure>
+    <figure><img src="screenshots/理論と図解_SlideOps.png" alt="SlideOps の理論と図解の1枚" loading="lazy"><figcaption>SlideOps</figcaption></figure>
+    <figure><img src="screenshots/理論と図解_htmldeck.png" alt="htmldeck の理論と図解の1枚" loading="lazy"><figcaption>htmldeck</figcaption></figure>
+  </div>
+
   <h2 id="method">進め方と共通の条件</h2>
   <ul>
     <li>内容は <code>共通の内容.md</code> に1つにまとめ、4つとも同じ見出し・数式・数値を使いました。</li>
@@ -193,10 +237,10 @@
   <table>
     <thead><tr><th>プラグイン</th><th>成果物</th><th>作り直し方</th></tr></thead>
     <tbody>
-      <tr><td>htmldeck</td><td><code>1_htmldeck/sobol-variance-shares.html</code>（仕様書2つも同じ場所）</td><td><code>bash 1_htmldeck/_src/build_deck.sh</code></td></tr>
-      <tr><td>pptx-deck-plugin</td><td><code>2_pptx-deck/Sobol感度解析とは_pptx-deck.pptx</code></td><td><code>node _src/build_deck.js</code> → <code>python3 _src/postprocess.py</code>（pptxgenjs 4.0.1 が必要）</td></tr>
-      <tr><td>frontend-design</td><td><code>3_frontend-design/Sobol感度解析とは_frontend-design.html</code></td><td>HTMLを直接編集</td></tr>
-      <tr><td>SlideOps</td><td><code>4_SlideOps/Sobol感度解析とは_SlideOps.html</code></td><td><code>python3 4_SlideOps/_src/build_deck.py</code>（SlideOps プラグインが必要）</td></tr>
+      <tr><td>htmldeck</td><td><code>1_htmldeck/sobol-variance-shares.html</code>（仕様書2つも同じ場所）<br>1枚版：<code>1_htmldeck/sobol-one-page.html</code><br>理論と図解：<code>1_htmldeck/sobol-theory-figure.html</code></td><td><code>bash 1_htmldeck/_src/build_deck.sh</code>（1枚版は末尾に <code>one</code>、理論と図解は <code>theory</code>）</td></tr>
+      <tr><td>pptx-deck-plugin</td><td><code>2_pptx-deck/Sobol感度解析とは_pptx-deck.pptx</code><br>1枚版：<code>2_pptx-deck/Sobol感度解析_1枚_pptx-deck.pptx</code><br>理論と図解：<code>2_pptx-deck/Sobol感度解析_理論と図解_pptx-deck.pptx</code>（<code>build_theory_figure.js</code>）</td><td><code>node _src/build_deck.js</code> → <code>python3 _src/postprocess.py</code>（1枚版は <code>build_one_slide.js</code> → <code>postprocess.py Sobol感度解析_1枚_pptx-deck</code>。pptxgenjs 4.0.1 が必要）</td></tr>
+      <tr><td>frontend-design</td><td><code>3_frontend-design/Sobol感度解析とは_frontend-design.html</code><br>1枚版：<code>3_frontend-design/Sobol感度解析_1枚_frontend-design.html</code><br>理論と図解：<code>3_frontend-design/Sobol感度解析_理論と図解_frontend-design.html</code></td><td>HTMLを直接編集</td></tr>
+      <tr><td>SlideOps</td><td><code>4_SlideOps/Sobol感度解析とは_SlideOps.html</code><br>1枚版：<code>4_SlideOps/Sobol感度解析_1枚_SlideOps.html</code><br>理論と図解：<code>4_SlideOps/Sobol感度解析_理論と図解_SlideOps.html</code>（<code>theory_figure.html</code>）</td><td><code>python3 4_SlideOps/_src/build_deck.py</code>（1枚版は引数に <code>one_slide.html Sobol感度解析_1枚_SlideOps.html "Sobol感度解析を1枚で"</code>。SlideOps プラグインが必要）</td></tr>
     </tbody>
   </table>
   </div>

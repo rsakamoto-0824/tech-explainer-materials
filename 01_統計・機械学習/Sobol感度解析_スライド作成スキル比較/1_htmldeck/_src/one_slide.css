@@ -1,0 +1,15 @@
+/* this deck's own layout. The look is the theme region's; the components are the shared block's. */
+.figwrap{position:relative}
+.one-h{font-size:var(--fs-subhead)}
+.one-body{display:grid;grid-template-rows:auto auto;gap:var(--sp-4);align-content:start}
+.one-fig{height:auto}
+.one-notes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:var(--sp-4)}
+.one-note{border-top:var(--rule) solid var(--line-firm);padding-top:var(--sp-2)}
+.one-note-h{font-family:var(--font-display);font-size:var(--fs-body);line-height:1.25}
+.one-note-p{color:var(--ink-soft);font-size:var(--fs-small);margin-top:var(--sp-1)}
+
+/* 日本語の式で使う下付き・上付き。小さい本文でも 16 単位を下回らないようにする（DS-035） */
+.slide sub,.slide sup{font-size:var(--fs-small)}
+.fig .sb{font-size:var(--fs-mono)}
+
+.doc .one-body,.doc .one-notes{display:block}

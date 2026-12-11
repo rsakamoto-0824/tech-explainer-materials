@@ -1,0 +1,51 @@
+<!-- ============================================================ 1 — architecture view (A-10)、1枚で全体像 -->
+<section class="slide" data-name="分散の取り分と交互作用を1枚で" data-stage="0" aria-label="Slide 1">
+  <header>
+    <p class="eyebrow rise" style="--i:0"><span class="tick"></span>Ishigami 関数で見る分散の取り分</p>
+    <h2 class="headline one-h rise" style="--i:1">Sobol感度解析は、出力の分散を入力ごとの取り分に分け、S<sub>Ti</sub> − Sᵢ で交互作用まで読む</h2>
+  </header>
+  <div class="body one-body rise" style="--i:2">
+    <svg class="fig one-fig" preserveAspectRatio="xMinYMid meet" viewBox="0 0 1728 250" role="img"
+         aria-label="Ishigami 関数の出力の分散を100％とした棒。x2 単独が44.24％、x1 単独が31.39％、x1 と x3 の組み合わせが24.37％。x1 の総合効果は x1 単独と組み合わせの合計で0.5576、x3 の総合効果は組み合わせの分だけで0.2437、x3 の一次効果はほぼ0。">
+      <text class="lab" x="0" y="22">出力の分散を 100％ とした取り分（Ishigami 関数の理論値、幅は実際の割合）</text>
+      <path class="quiet-s" stroke-width="3" d="M0 92 L0 74 L760 74 L760 92"/>
+      <text class="name" x="0" y="62">S₂ = S<tspan baseline-shift="sub" class="sb">T2</tspan> = 0.4424（x₂ は単独だけ）</text>
+      <path class="quiet-s" stroke-width="3" d="M768 92 L768 74 L1728 74 L1728 92"/>
+      <text class="name" x="768" y="62">x₁ の総合効果 S<tspan baseline-shift="sub" class="sb">T1</tspan> = 0.5576</text>
+      <rect class="quiet" x="0" y="100" width="760" height="60" style="opacity:.55"/>
+      <rect class="quiet" x="766" y="100" width="537" height="60"/>
+      <rect class="accent" x="1309" y="100" width="419" height="60"/>
+      <path class="quiet-s" stroke-width="3" d="M766 168 L766 186 L1301 186 L1301 168"/>
+      <text class="name" x="766" y="222">x₁ の一次効果 S₁ = 0.3139</text>
+      <path class="accent-s" stroke-width="3" d="M1309 168 L1309 186 L1728 186 L1728 168"/>
+      <text class="name t-accent" x="1309" y="222">x₃：S<tspan baseline-shift="sub" class="sb">T3</tspan> = 0.2437、S₃ 推定 0.0001</text>
+    </svg>
+    <div class="one-notes">
+      <div class="one-note">
+        <p class="one-note-h">分散分解と2つの指数</p>
+        <p class="one-note-p">入力が独立なら V(Y) = Σ Vᵢ + Σ Vᵢⱼ + …。Sᵢ = Vᵢ / V(Y) は単独の取り分、S<sub>Ti</sub> は関わる分すべて。差が交互作用。</p>
+      </div>
+      <div class="one-note">
+        <p class="one-note-h">推定方法</p>
+        <p class="one-note-p">行列 A・B を作り、A の i 列目を B に替えた A<sub>B</sub><sup>(i)</sup> を d 個。計 N(d+2) 回。Sᵢ は Saltelli 2010、S<sub>Ti</sub> は Jansen 1999。</p>
+      </div>
+      <div class="one-note">
+        <p class="one-note-h">注意点</p>
+        <p class="one-note-p">相関があると分解が一つに決まらない（Shapley 効果など）。N は 2 のべき乗、N/4・N/2・N で値が落ち着くかを見る。</p>
+      </div>
+    </div>
+  </div>
+  <div class="disc" data-disc="derivation">
+    <button class="disc-btn" aria-expanded="false" aria-controls="p1">
+      <span class="disc-mark" aria-hidden="true"></span>
+      <span class="disc-label">推定値と理論値（N = 8192、40,960 回）</span>
+    </button>
+    <div class="disc-panel" id="p1" hidden>
+      <div class="row"><span class="k">x₁</span><span>S₁ 0.3138（理論 0.3139）、S<sub>T</sub> 0.5573（理論 0.5576）</span></div>
+      <div class="row"><span class="k">x₂</span><span>S₁ 0.4424（理論 0.4424）、S<sub>T</sub> 0.4424（理論 0.4424）</span></div>
+      <div class="row"><span class="k">x₃</span><span>S₁ 0.0001（理論 0.0000）、S<sub>T</sub> 0.2437（理論 0.2437）。理論値との差は最大 0.0003。</span></div>
+    </div>
+  </div>
+  <p class="bottom-line rise" style="--i:3"><b>x₃ は一次効果 0.0001 でも総合効果 0.2437 なので、S<sub>Ti</sub> と並べて読む。</b></p>
+  <p class="provenance"><span class="sources sources--one"><svg class="sources-mark" aria-hidden="true"><use href="#i-source"/></svg><span class="sources-box" id="src1"><span class="sources-item">共通の内容_1枚（比較用の原稿）</span></span></span></p>
+</section>
