@@ -1,0 +1,24 @@
+/* this deck's own layout. The look is the theme region's; the components are the shared block's. */
+.figwrap{position:relative}
+
+.stat{display:grid;grid-template-columns:calc(560*var(--du)) 1fr;gap:var(--sp-5);align-items:center}
+.stat-figure{font-family:var(--font-display);font-size:var(--fs-figure);line-height:.9;color:var(--accent)}
+.stat-unit{font-family:var(--font-mono);font-size:var(--fs-small);letter-spacing:var(--track-mono);color:var(--ink-faint);margin-top:var(--sp-2)}
+.stat-right{display:grid;gap:var(--sp-3);align-content:center;border-left:var(--rule) solid var(--accent);padding-left:var(--sp-4)}
+.res{border-collapse:collapse;font-size:var(--fs-body);font-variant-numeric:tabular-nums}
+.res th{font-family:var(--font-mono);font-size:var(--fs-mono);letter-spacing:var(--track-mono);color:var(--ink-soft);text-align:right;padding:0 var(--sp-3) var(--sp-2);font-weight:400}
+.res td{text-align:right;padding:var(--sp-1) var(--sp-3);border-top:var(--hair) solid var(--line)}
+.res th:first-child,.res td:first-child{text-align:left}
+.res-note{color:var(--ink-soft);font-size:var(--fs-small);max-width:var(--measure)}
+
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-5);align-content:center}
+.check-col{border-top:var(--rule) solid var(--line-firm);padding-top:var(--sp-3)}
+.check-h{font-family:var(--font-display);font-size:var(--fs-subhead);line-height:1.25}
+.check-p{color:var(--ink-soft);margin-top:var(--sp-2);max-width:var(--measure)}
+
+.doc .stat,.doc .checks,.doc .res,.doc .res tr,.doc .res td,.doc .res th{display:block;width:auto}
+.doc .stat-right{border-left:0;padding-left:0;margin-top:var(--doc-sp)}
+
+/* 日本語の式で使う下付き・上付き。小さい本文でも 16 単位を下回らないようにする（DS-035） */
+.slide sub,.slide sup{font-size:var(--fs-small)}
+.fig .sb{font-size:var(--fs-mono)}

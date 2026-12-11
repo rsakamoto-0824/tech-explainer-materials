@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sobol感度解析とは</title>
+<!--
+  frontend-design スキルの手順（計画 → 見直し → 作る → 自己批評）で作ったスライド。
+  計画は同じフォルダの デザイン計画.md。内容は ../共通の内容.md。
+  外部の読み込みはなし（Mac の標準フォントだけで表示する）。
+  操作：← → キー・クリックで移動。URL の #1〜#6 で直接開ける。
+-->
+<style>
+:root {
+  --grid-paper: #EDF0F3;
+  --grid-line: #DCE1E7;
+  --ink: #17233A;
+  --input-one: #3B4FA0;
+  --input-two: #C08A1E;
+  --interaction: #A8336E;
+  --guide: #8A94A3;
+  --panel: #FFFFFF;
+  --slide-width: 1280px;
+  --slide-height: 720px;
+  --display-font: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", serif;
+  --body-font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+  --math-font: "Times New Roman", "STIX Two Text", serif;
+  --split-duration: 700ms;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: #2B3445; overflow: hidden; }
+body { font-family: var(--body-font); color: var(--ink); }
+
+.stage {
+  position: absolute; top: 50%; left: 50%;
+  width: var(--slide-width); height: var(--slide-height);
+  transform-origin: center center;
+}
+.slide {
+  position: absolute; inset: 0;
+  display: none;
+  padding: 64px 72px 0 72px;
+  background-color: var(--grid-paper);
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.slide.is-current { display: block; }
+
+.slide-body { display: grid; grid-template-columns: 500px 1fr; column-gap: 56px; height: 470px; }
+.claim {
+  font-family: var(--display-font); font-weight: 600;
+  font-size: 40px; line-height: 1.32; letter-spacing: 0.01em;
+  max-width: 500px;
+}
+.claim-wide { max-width: none; font-size: 38px; }
+.explain { margin-top: 28px; font-size: 18px; line-height: 1.8; max-width: 30em; }
+.explain li { list-style: none; padding-left: 1.1em; text-indent: -1.1em; margin-bottom: 8px; }
+.explain li::before { content: "― "; color: var(--guide); }
+.topic { font-size: 15px; color: var(--guide); margin-bottom: 18px; }
+
+.math { font-family: var(--math-font); font-style: italic; white-space: nowrap; }
+.math .upright { font-style: normal; }
+.math sub, .math sup { font-size: 0.68em; }
+.formula-line { font-family: var(--math-font); font-style: italic; font-size: 30px; padding: 18px 0; }
+
+/* 全スライドに通る「分散の棒」。題材の中心（分散を取り分に分ける）をそのまま絵にする */
+.variance-bar { position: absolute; left: 72px; right: 72px; bottom: 64px; }
+.variance-bar .bar-caption { font-size: 14px; color: var(--guide); margin-bottom: 8px; display: flex; justify-content: space-between; }
+.variance-bar .bar-track { display: flex; height: 44px; background: var(--ink); }
+.bar-part { height: 100%; display: flex; align-items: center; padding-left: 12px; color: #fff; font-size: 15px; white-space: nowrap; overflow: hidden; }
+.part-one { background: var(--input-one); }
+.part-two { background: var(--input-two); }
+.part-interaction { background: var(--interaction); }
+.part-rest { background: var(--guide); }
+.part-whole { background: var(--ink); width: 100%; }
+.slide.is-current .splits { animation: split-open var(--split-duration) ease-out both; }
+@keyframes split-open { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@media (prefers-reduced-motion: reduce) { .slide.is-current .splits { animation: none; } }
+
+.figure-panel { background: var(--panel); border: 1px solid var(--grid-line); padding: 28px 32px; align-self: start; }
+.figure-note { font-size: 14px; color: var(--guide); margin-top: 12px; line-height: 1.6; }
+
+/* 3枚目：S と S_T の範囲 */
+.range-figure { position: relative; margin-top: 8px; }
+.range-row { display: flex; height: 52px; }
+.range-bracket { position: relative; height: 34px; margin-top: 10px; border: 2px solid var(--ink); border-top: none; }
+.range-bracket > span { position: absolute; left: 0; top: 38px; font-size: 16px; white-space: nowrap; }
+.reading { margin-top: 84px; font-size: 16px; line-height: 1.75; }
+.reading dt { font-weight: 700; }
+.reading dd { margin: 0 0 10px 0; color: #3A4458; }
+
+/* 4枚目：行列の入れ替え */
+.matrix-row { display: flex; gap: 28px; align-items: flex-end; }
+.matrix { display: grid; grid-template-columns: repeat(3, 26px); grid-auto-rows: 18px; gap: 3px; }
+.matrix i { display: block; background: #C9D3E0; }
+.matrix i.from-b { background: var(--input-two); }
+.matrix-b i { background: #E6CFA0; }
+.matrix-label { text-align: center; font-family: var(--math-font); font-style: italic; font-size: 20px; margin-top: 8px; }
+.steps { margin-top: 22px; counter-reset: step; font-size: 16px; line-height: 1.7; }
+.steps li { list-style: none; counter-increment: step; padding-left: 2em; text-indent: -2em; margin-bottom: 6px; }
+.steps li::before { content: counter(step) "．"; font-weight: 700; display: inline-block; width: 2em; text-indent: 0; }
+.estimators { margin-top: 18px; border-top: 1px solid var(--grid-line); padding-top: 14px; font-size: 15px; }
+.estimators p { margin-bottom: 10px; }
+.estimators .math { font-size: 19px; }
+
+/* 5枚目：表 */
+.result-table { border-collapse: collapse; width: 100%; font-size: 18px; font-variant-numeric: tabular-nums; }
+.result-table th { font-weight: 400; color: var(--guide); font-size: 14px; text-align: right; padding: 0 10px 8px; }
+.result-table th:first-child, .result-table td:first-child { text-align: left; }
+.result-table td { text-align: right; padding: 10px; border-top: 1px solid var(--grid-line); }
+.result-table .theory { color: var(--guide); }
+.result-table .standout { color: var(--interaction); font-weight: 700; }
+.swatch { display: inline-block; width: 12px; height: 12px; margin-right: 8px; vertical-align: 0; }
+
+/* 6枚目：注意点 */
+.caution-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 30px; }
+.caution { background: var(--panel); border-top: 6px solid var(--ink); padding: 22px 26px; font-size: 16px; line-height: 1.75; }
+.caution h3 { font-family: var(--display-font); font-size: 24px; margin-bottom: 10px; }
+.caution li { list-style: none; padding-left: 1.1em; text-indent: -1.1em; margin-bottom: 6px; }
+.caution li::before { content: "― "; color: var(--guide); }
+
+.page-number { position: absolute; right: 72px; top: 28px; font-size: 14px; color: var(--guide); font-variant-numeric: tabular-nums; }
+.deck-name { position: absolute; left: 72px; top: 28px; font-size: 14px; color: var(--guide); }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+
+  <!-- 1：目的 -->
+  <section class="slide" data-index="1">
+    <p class="deck-name">Sobol感度解析とは</p><p class="page-number">1 / 6</p>
+    <div class="slide-body">
+      <div>
+        <p class="topic">目的</p>
+        <h1 class="claim">Sobol感度解析は、出力のばらつきを「どの入力のせいか」に分けて数える</h1>
+      </div>
+      <div>
+        <ul class="explain">
+          <li>モデル <span class="math">Y = f(X<sub>1</sub>, …, X<sub>d</sub>)</span>。入力 <span class="math">X<sub>i</sub></span> は確率的にばらつく</li>
+          <li>問い：どの入力を管理すれば、出力が一番安定するか</li>
+          <li>答え方：出力の分散 <span class="math">V(Y)</span> を、入力ごとの取り分（％）に分ける</li>
+          <li>局所感度（ある1点での傾き）と違い、入力の範囲全体を見る「大域的」感度解析</li>
+        </ul>
+      </div>
+    </div>
+    <div class="variance-bar">
+      <p class="bar-caption"><span>出力の分散 <span class="math">V(Y)</span>　＝　この棒全体（100％）</span><span>これを入力ごとに分けたい</span></p>
+      <div class="bar-track"><div class="bar-part part-whole">V(Y)</div></div>
+    </div>
+  </section>
+
+  <!-- 2：分散分解 -->
+  <section class="slide" data-index="2">
+    <p class="deck-name">Sobol感度解析とは</p><p class="page-number">2 / 6</p>
+    <div class="slide-body">
+      <div>
+        <p class="topic">分散分解</p>
+        <h1 class="claim">入力が独立なら、出力の分散は「単独の分」と「組み合わせの分」の和に分かれる</h1>
+      </div>
+      <div>
+        <div class="figure-panel">
+          <p class="formula-line">V(Y) = Σ<sub>i</sub> V<sub>i</sub> + Σ<sub>i&lt;j</sub> V<sub>ij</sub> + … + V<sub>12…d</sub></p>
+          <ul class="explain" style="margin-top:8px">
+            <li>単独の分：<span class="math">V<sub>i</sub> = V( E[Y | X<sub>i</sub>] )</span>。<span class="math">X<sub>i</sub></span> だけを決めたときの平均の動き</li>
+            <li>組み合わせの分：<span class="math">V<sub>ij</sub></span> など。2つ以上の入力がそろって初めて出る動き＝交互作用</li>
+            <li>前提：入力どうしが独立であること（Sobol分解・Hoeffding分解）</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="variance-bar">
+      <p class="bar-caption"><span>同じ棒が、単独の分と組み合わせの分に割れる（幅は説明用）</span><span>合計はいつも 100％</span></p>
+      <div class="bar-track splits">
+        <div class="bar-part part-one" style="flex-basis:38%">V<sub>1</sub>　単独</div>
+        <div class="bar-part part-two" style="flex-basis:34%">V<sub>2</sub>　単独</div>
+        <div class="bar-part part-interaction" style="flex-basis:20%">V<sub>12</sub>　組み合わせ</div>
+        <div class="bar-part part-rest" style="flex-basis:8%">…</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3：一次効果と総合効果 -->
+  <section class="slide" data-index="3">
+    <p class="deck-name">Sobol感度解析とは</p><p class="page-number">3 / 6</p>
+    <div class="slide-body">
+      <div>
+        <p class="topic">一次効果 <span class="math">S<sub>i</sub></span> と総合効果 <span class="math">S<sub>Ti</sub></span></p>
+        <h1 class="claim"><span class="math">S<sub>Ti</sub> − S<sub>i</sub></span> が、その入力が関わる交互作用の大きさ</h1>
+        <ul class="explain">
+          <li>一次効果 <span class="math">S<sub>i</sub> = V<sub>i</sub> / V(Y)</span>：その入力「単独」の取り分</li>
+          <li>総合効果 <span class="math">S<sub>Ti</sub> = E[ V(Y | X<sub>~i</sub>) ] / V(Y)</span>：その入力が関わる分「すべて」</li>
+        </ul>
+      </div>
+      <div class="figure-panel">
+        <div class="range-figure">
+          <div class="range-row">
+            <div class="bar-part part-one" style="width:40%"><span class="math" style="color:#fff">X<sub>i</sub></span>&nbsp;単独</div>
+            <div class="bar-part part-interaction" style="width:26%">組み合わせ</div>
+            <div class="bar-part part-rest" style="width:34%">ほかの入力の分</div>
+          </div>
+          <div class="range-bracket" style="width:40%"><span><span class="math">S<sub>i</sub></span>（一次効果）</span></div>
+          <div class="range-bracket" style="width:66%; margin-top:40px"><span><span class="math">S<sub>Ti</sub></span>（総合効果）＝ 単独 ＋ 組み合わせ</span></div>
+        </div>
+        <dl class="reading">
+          <dt><span class="math">S<sub>Ti</sub></span> ≈ 0 なら</dt><dd>その入力は固定してよい（ばらつきに効かない）</dd>
+          <dt><span class="math">S<sub>Ti</sub> − S<sub>i</sub></span> が大きいなら</dt><dd>他の入力との組み合わせで効いている</dd>
+          <dt><span class="math">Σ S<sub>i</sub></span> = 1 なら</dt><dd>交互作用はない。<span class="math">1 − Σ S<sub>i</sub></span> が交互作用全体の取り分</dd>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4：推定方法 -->
+  <section class="slide" data-index="4">
+    <p class="deck-name">Sobol感度解析とは</p><p class="page-number">4 / 6</p>
+    <div class="slide-body">
+      <div>
+        <p class="topic">推定方法：Saltelliサンプリングと Jansen 推定</p>
+        <h1 class="claim">行列を2つ作って1列ずつ入れ替えれば、<span class="math"><span class="upright">N</span>(d+2)</span> 回の計算で全部の指数が出る</h1>
+      </div>
+      <div class="figure-panel">
+        <div class="matrix-row" aria-label="行列 A、B と、A の2列目を B の2列目に入れ替えた行列">
+          <div><div class="matrix"></div><p class="matrix-label">A</p></div>
+          <div><div class="matrix matrix-b"></div><p class="matrix-label">B</p></div>
+          <div style="font-size:26px; color:var(--guide); padding-bottom:40px">→</div>
+          <div><div class="matrix"></div><p class="matrix-label">A<sub>B</sub><sup>(2)</sup></p></div>
+        </div>
+        <ol class="steps">
+          <li>独立な入力の行列 <span class="math">A</span> と <span class="math">B</span>（どちらも <span class="math">N</span> 行 × <span class="math">d</span> 列、Sobol列）を用意する</li>
+          <li><span class="math">A</span> の <span class="math">i</span> 列目だけを <span class="math">B</span> の <span class="math">i</span> 列目に入れ替えた <span class="math">A<sub>B</sub><sup>(i)</sup></span> を <span class="math">d</span> 個作る</li>
+          <li><span class="math">f(A)</span>、<span class="math">f(B)</span>、<span class="math">f(A<sub>B</sub><sup>(i)</sup>)</span> を計算する（合計 <span class="math">N(d+2)</span> 回）</li>
+        </ol>
+        <div class="estimators">
+          <p>一次効果（Saltelli ほか 2010）<br><span class="math">V<sub>i</sub> ≈ (1/N) Σ<sub>j</sub> f(B)<sub>j</sub> ( f(A<sub>B</sub><sup>(i)</sup>)<sub>j</sub> − f(A)<sub>j</sub> )</span></p>
+          <p>総合効果（Jansen 1999）<br><span class="math">V<sub>Ti</sub> ≈ (1/2N) Σ<sub>j</sub> ( f(A)<sub>j</sub> − f(A<sub>B</sub><sup>(i)</sup>)<sub>j</sub> )<sup>2</sup></span></p>
+          <p style="color:var(--guide)">それぞれ <span class="math">V(Y)</span> で割って <span class="math">S<sub>i</sub></span>、<span class="math">S<sub>Ti</sub></span> にする</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5：Ishigami 関数 -->
+  <section class="slide" data-index="5">
+    <p class="deck-name">Sobol感度解析とは</p><p class="page-number">5 / 6</p>
+    <div class="slide-body">
+      <div>
+        <p class="topic">例：Ishigami 関数</p>
+        <h1 class="claim"><span class="math">x<sub>3</sub></span> は単独では効かないが、<span class="math">x<sub>1</sub></span> との組み合わせで出力の24％を動かす</h1>
+        <p class="explain"><span class="math">Y = sin x<sub>1</sub> + 7 sin<sup>2</sup> x<sub>2</sub> + 0.1 x<sub>3</sub><sup>4</sup> sin x<sub>1</sub></span><br><span class="math">x<sub>1</sub></span>〜<span class="math">x<sub>3</sub></span> は独立に一様分布 <span class="math">U(−π, π)</span></p>
+      </div>
+      <div class="figure-panel">
+        <table class="result-table">
+          <thead><tr><th>入力</th><th>S<sub>1</sub> 推定</th><th>S<sub>1</sub> 理論</th><th>S<sub>T</sub> 推定</th><th>S<sub>T</sub> 理論</th></tr></thead>
+          <tbody>
+            <tr><td><span class="swatch" style="background:var(--input-one)"></span><span class="math">x<sub>1</sub></span></td><td>0.3138</td><td class="theory">0.3139</td><td>0.5573</td><td class="theory">0.5576</td></tr>
+            <tr><td><span class="swatch" style="background:var(--input-two)"></span><span class="math">x<sub>2</sub></span></td><td>0.4424</td><td class="theory">0.4424</td><td>0.4424</td><td class="theory">0.4424</td></tr>
+            <tr><td><span class="swatch" style="background:var(--interaction)"></span><span class="math">x<sub>3</sub></span></td><td class="standout">0.0001</td><td class="theory">0.0000</td><td class="standout">0.2437</td><td class="theory">0.2437</td></tr>
+          </tbody>
+        </table>
+        <p class="figure-note">N = 8192、Sobol列、モデル計算 40,960 回。理論値との差は最大 0.0003。<br><span class="math">x<sub>2</sub></span> は単独の効果だけ（S<sub>1</sub> = S<sub>T</sub>）。<span class="math">x<sub>1</sub></span> の S<sub>T</sub> − S<sub>1</sub> = 0.24 は、<span class="math">x<sub>3</sub></span> との同じ交互作用の分。</p>
+      </div>
+    </div>
+    <div class="variance-bar">
+      <p class="bar-caption"><span>Ishigami 関数の実際の取り分（理論値）</span><span>合計 100％</span></p>
+      <div class="bar-track splits">
+        <div class="bar-part part-one" style="flex-basis:31.4%"><span class="math" style="color:#fff">x<sub>1</sub></span>&nbsp;単独 31.4％</div>
+        <div class="bar-part part-two" style="flex-basis:44.2%"><span class="math" style="color:#fff">x<sub>2</sub></span>&nbsp;単独 44.2％</div>
+        <div class="bar-part part-interaction" style="flex-basis:24.4%"><span class="math" style="color:#fff">x<sub>1</sub></span>×<span class="math" style="color:#fff">x<sub>3</sub></span>&nbsp;組み合わせ 24.4％</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6：注意点 -->
+  <section class="slide" data-index="6">
+    <p class="deck-name">Sobol感度解析とは</p><p class="page-number">6 / 6</p>
+    <p class="topic">注意点</p>
+    <h1 class="claim claim-wide">使う前に「入力の独立性」と「サンプル数」を確かめる</h1>
+    <div class="caution-grid">
+      <div class="caution">
+        <h3>入力の独立性</h3>
+        <ul>
+          <li>入力どうしに相関があると、分散分解が一つに決まらず、指数の意味が変わる</li>
+          <li>相関がある場合は Shapley 効果など別の手法を検討する</li>
+        </ul>
+      </div>
+      <div class="caution">
+        <h3>必要なサンプル数</h3>
+        <ul>
+          <li>モデル計算は <span class="math">N(d+2)</span> 回（例：<span class="math">d</span> = 3、<span class="math">N</span> = 8192 で 40,960 回）。<span class="math">N</span> は 2 のべき乗にする（Sobol列の均一さを保つため）</li>
+          <li>ブートストラップで信頼区間を出し、<span class="math">N</span>/4・<span class="math">N</span>/2・<span class="math">N</span> で推定し直して落ち着きを見る</li>
+          <li>小さい指数はノイズに埋もれやすい（例：<span class="math">x<sub>3</sub></span> の S<sub>1</sub> 推定値 0.0001）。0 付近は信頼区間と合わせて読む</li>
+          <li>モデル計算が重い場合は、代わりのモデル（サロゲート）を作ってから計算する</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+</div>
+<script>
+// 行列のマス目を作る（6行×3列。2列目だけ B から来たマスに色を付ける）
+var MATRIX_ROWS = 6;
+var MATRIX_COLUMNS = 3;
+var SWAPPED_COLUMN = 1;
+function matrixCells(markSwapped) {
+  var html = "";
+  for (var row = 0; row < MATRIX_ROWS; row++) {
+    for (var column = 0; column < MATRIX_COLUMNS; column++) {
+      html += (markSwapped && column === SWAPPED_COLUMN) ? '<i class="from-b"></i>' : "<i></i>";
+    }
+  }
+  return html;
+}
+document.querySelectorAll(".matrix").forEach(function (matrix, index) {
+  matrix.innerHTML = matrixCells(index === 2);
+});
+
+// スライドの切り替えと、画面に合わせた拡大縮小
+var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+var stage = document.getElementById("stage");
+var SLIDE_WIDTH = 1280;
+var SLIDE_HEIGHT = 720;
+var currentIndex = 0;
+
+function fitStage() {
+  var scale = Math.min(window.innerWidth / SLIDE_WIDTH, window.innerHeight / SLIDE_HEIGHT);
+  stage.style.transform = "translate(-50%, -50%) scale(" + scale + ")";
+}
+function showSlide(index) {
+  currentIndex = Math.max(0, Math.min(slides.length - 1, index));
+  slides.forEach(function (slide, i) { slide.classList.toggle("is-current", i === currentIndex); });
+  if (location.hash !== "#" + (currentIndex + 1)) history.replaceState(null, "", "#" + (currentIndex + 1));
+}
+function indexFromHash() {
+  var number = parseInt(location.hash.replace("#", ""), 10);
+  return isNaN(number) ? 0 : number - 1;
+}
+document.addEventListener("keydown", function (event) {
+  if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") showSlide(currentIndex + 1);
+  if (event.key === "ArrowLeft" || event.key === "PageUp") showSlide(currentIndex - 1);
+});
+document.addEventListener("click", function (event) {
+  showSlide(event.clientX > window.innerWidth / 2 ? currentIndex + 1 : currentIndex - 1);
+});
+window.addEventListener("hashchange", function () { showSlide(indexFromHash()); });
+window.addEventListener("resize", fitStage);
+fitStage();
+showSlide(indexFromHash());
+</script>
+</body>
+</html>
