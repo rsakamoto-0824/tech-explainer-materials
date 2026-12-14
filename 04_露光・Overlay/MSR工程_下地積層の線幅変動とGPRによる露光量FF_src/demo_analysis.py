@@ -1,6 +1,6 @@
 """報告資料のデモ計算（合成データ）。
 
-thinfilm.py のリソグラフィーモデルで「下地のできばえ → 線幅」の合成データを作り、
+thinfilm.py のリソグラフィーモデルで「下地のできばえ → ホール径」の合成データを作り、
 重回帰とガウス過程回帰（指数2乗カーネル・ARD）を比べ、露光量フィードフォワード（FF）の効果、
 Sobol感度解析、SHAP（交互作用つき）、SHAP依存とリソシミュの傾向の比較を計算する。
 
@@ -39,9 +39,9 @@ N_TRAIN = 200
 N_TEST = 150
 N_BACKGROUND = 100
 SOBOL_BASE_SAMPLES = 8192
-# 計測ノイズ（1σ）と、下地では説明できない線幅のばらつき（1σ）
+# 計測ノイズ（1σ）と、下地では説明できないホール径のばらつき（1σ）
 MEASUREMENT_SIGMA = {"t_NSG": 0.3, "n_NSG": 0.0005, "t_SiN": 0.3, "n_SiN": 0.001, "t_OX": 0.1, "n_OX": 0.0005}
-CD_PROCESS_SIGMA_NM = 0.8
+CD_PROCESS_SIGMA_NM = 0.4
 SIN_INDEX_OFFSET = 0.08  # 図で SiN 屈折率を動かす幅（約2σ）
 
 # 図の体裁（スライドの配色に合わせる）
@@ -123,7 +123,7 @@ def unit_of(feature):
 
 
 def figure_swing():
-    """SiN膜厚に対する線幅（SiN屈折率を変えた3本）。非線形と交互作用（膜厚×屈折率）を示す。"""
+    """SiN膜厚に対するホール径（SiN屈折率を変えた3本）。非線形と交互作用（膜厚×屈折率）を示す。"""
     t_grid = np.linspace(tf.NOMINAL["t_SiN"] - 18, tf.NOMINAL["t_SiN"] + 18, 260)
     fig, ax = plt.subplots(figsize=(6.4, 3.8))
     step = SIN_INDEX_OFFSET
@@ -136,13 +136,13 @@ def figure_swing():
     ax.axvspan(low, high, color=GOLD, alpha=0.25, lw=0)
     ax.text((low + high) / 2, ax.get_ylim()[1], "工程ばらつき ±3σ", ha="center", va="top", color=SUB, fontsize=10)
     ax.set_xlabel("SiN膜厚 [nm]")
-    ax.set_ylabel("線幅 [nm]（リソシミュ）")
-    ax.legend(frameon=False, loc="upper left", fontsize=10)
+    ax.set_ylabel("ホール径 [nm]（リソシミュ）")
+    ax.legend(frameon=False, loc="lower left", fontsize=10)
     save(fig, "fig_swing.png")
 
 
 def figure_interaction_surface(mlr, gpr):
-    """(SiN膜厚, SiN屈折率) 面での線幅：リソシミュ・重回帰・GPR。"""
+    """(SiN膜厚, SiN屈折率) 面でのホール径：リソシミュ・重回帰・GPR。"""
     span = 3.5
     t_axis = np.linspace(tf.NOMINAL["t_SiN"] - span * tf.SIGMA["t_SiN"], tf.NOMINAL["t_SiN"] + span * tf.SIGMA["t_SiN"], 61)
     n_axis = np.linspace(tf.NOMINAL["n_SiN"] - span * tf.SIGMA["n_SiN"], tf.NOMINAL["n_SiN"] + span * tf.SIGMA["n_SiN"], 61)
@@ -166,7 +166,7 @@ def figure_interaction_surface(mlr, gpr):
         ax.grid(False)
     axes[0].set_ylabel("SiN屈折率")
     cbar = fig.colorbar(cs, ax=axes, fraction=0.025, pad=0.02, format="%.0f")
-    cbar.set_label("線幅 [nm]")
+    cbar.set_label("ホール径 [nm]")
     save(fig, "fig_interaction_surface.png")
 
 
@@ -203,7 +203,7 @@ def figure_extrapolation(rng):
     ax.text((grid[-1] + high) / 2, y_high - 3, "外挿", ha="center", va="top", color=SUB, fontsize=11)
     ax.text((low + high) / 2, y_high - 3, "学習範囲（内挿）", ha="center", va="top", color=SUB, fontsize=11)
     ax.set_xlabel("SiN膜厚 [nm]")
-    ax.set_ylabel("線幅 [nm]")
+    ax.set_ylabel("ホール径 [nm]")
     ax.legend(frameon=False, fontsize=8.5, loc="upper left", bbox_to_anchor=(0.0, 0.9), ncol=1)
     save(fig, "fig_extrapolation.png")
 
@@ -228,11 +228,11 @@ def figure_parity(y_test, pred_mlr, pred_gpr, rmse_mlr, rmse_gpr):
         ax.plot([low, high], [low, high], color=MUTED, lw=1, ls="--")
         ax.scatter(y_test, pred, s=14, color=color, alpha=0.8)
         ax.set_title(f"{title}　RMSE {rmse:.2f} nm", color=INK, fontsize=12)
-        ax.set_xlabel("実際の線幅 [nm]")
+        ax.set_xlabel("実際のホール径 [nm]")
         ax.set_xlim(low, high)
         ax.set_ylim(low, high)
         ax.set_aspect("equal")
-    axes[0].set_ylabel("予測した線幅 [nm]")
+    axes[0].set_ylabel("予測したホール径 [nm]")
     save(fig, "fig_parity.png")
 
 
@@ -248,7 +248,7 @@ def figure_ff_hist(cd_none, cd_mlr, cd_gpr):
         else:
             ax.hist(values, bins=bins, color=color, histtype="step", lw=2.2, label=name)
     ax.axvline(tf.CD_NOMINAL_NM, color=INK, lw=1, ls="--")
-    ax.set_xlabel("露光後の線幅 [nm]")
+    ax.set_xlabel("露光後のホール径 [nm]")
     ax.set_ylabel("ウェーハ数")
     ax.legend(frameon=False, fontsize=9.5, loc="upper right")
     save(fig, "fig_ff_hist.png")
@@ -261,7 +261,7 @@ def sobol_indices(func, rng, n_base):
     a = sample_process(rng, n_base)
     b = sample_process(rng, n_base)
     f_a, f_b = func(a), func(b)
-    # 平均を引いてから推定する（線幅は 250 nm 前後なので、引かないと推定の誤差が大きくなる）
+    # 平均を引いてから推定する（ホール径は 300 nm 前後なので、引かないと推定の誤差が大きくなる）
     offset = np.mean(np.concatenate([f_a, f_b]))
     f_a, f_b = f_a - offset, f_b - offset
     variance = np.var(np.concatenate([f_a, f_b]))
@@ -337,7 +337,7 @@ def figure_shap_waterfall(base_value, phi_row, x_row, prediction):
     ax.axvline(prediction, color=INK, lw=1.2)
     ax.set_yticks([])
     ax.invert_yaxis()
-    ax.set_xlabel("線幅 [nm]")
+    ax.set_xlabel("ホール径 [nm]")
     span = max(abs(phi_row).sum(), 4)
     ax.set_xlim(base_value - span * 1.9, base_value + span * 1.3)
     ax.grid(axis="y", visible=False)
@@ -399,7 +399,7 @@ def figure_shap_dependence(x_test, phi, background, mlr):
         ax.set_ylabel(f"{LABELS[idx]}のSHAP値 [nm]")
         cbar = fig.colorbar(sc, ax=ax, fraction=0.046, pad=0.02)
         cbar.set_label(f"{LABELS[color_idx]}{unit_of(tf.FEATURES[color_idx])}")
-        ax.legend(frameon=False, fontsize=9, loc="upper left")
+        ax.legend(frameon=False, fontsize=9, loc="lower left")
         litho_at_points = np.interp(x_test[:, idx], grid, pd_litho)
         resid = phi[:, idx] - litho_at_points
         results[tf.FEATURES[idx]] = {
@@ -414,7 +414,7 @@ def main():
     rng = np.random.default_rng(RANDOM_SEED)
     figure_swing()
 
-    # 合成データ: 真の下地 → 線幅（リソシミュ＋工程ノイズ）、学習に使うのは計測値
+    # 合成データ: 真の下地 → ホール径（リソシミュ＋工程ノイズ）、学習に使うのは計測値
     x_true = sample_process(rng, N_TRAIN + N_TEST)
     cd = tf.critical_dimension_array(x_true) + rng.normal(0, CD_PROCESS_SIGMA_NM, len(x_true))
     x_meas = add_measurement_noise(rng, x_true)
@@ -434,7 +434,7 @@ def main():
     figure_parity(y_test, pred_mlr, pred_gpr, rmse(pred_mlr), rmse(pred_gpr))
     figure_interaction_surface(mlr, gpr)
 
-    # FF: 予測線幅のずれを打ち消す露光量に変える → 露光後の線幅 = 実際 − 予測 + 狙い
+    # FF: 予測ホール径のずれを打ち消す露光量に変える → 露光後のホール径 = 実際 − 予測 + 狙い
     cd_none = y_test
     cd_ff_mlr = y_test - pred_mlr + tf.CD_NOMINAL_NM
     cd_ff_gpr = y_test - pred_gpr + tf.CD_NOMINAL_NM
