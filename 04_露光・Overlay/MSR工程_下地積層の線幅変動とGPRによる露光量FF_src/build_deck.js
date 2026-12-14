@@ -1,4 +1,4 @@
-// MSR工程 線幅FF 報告資料（PowerPoint）を pptxgenjs で生成する。
+// MSR工程 ホール径FF 報告資料（PowerPoint）を pptxgenjs で生成する。
 // 使い方: NODE_PATH="$(npm root -g)" node build_deck.js <出力パス>
 // 前提: demo_results.json・figures/（demo_analysis.py）、media/（make_video.py）、formulas/（render_formulas.py）が同じフォルダにある。
 // 体裁は「技術レポートPowerPoint」テンプレート（濃紺の表紙とまとめ、白地の本文）に合わせ、文字は Meiryo UI に統一する。
@@ -21,7 +21,7 @@ const SLIDE_H = 7.5;
 const MARGIN_X = 0.6;
 const CONTENT_W = SLIDE_W - MARGIN_X * 2;
 const FONT = 'Meiryo UI';
-const DECK_SHORT_TITLE = 'MSR工程 下地起因の線幅変動とGPRによる露光量FF';
+const DECK_SHORT_TITLE = 'MSR工程 下地起因のホール径変動とGPRによる露光量FF';
 const DEMO_TAG_TEXT = 'デモ値（合成データ）→ 実績値に差し替え';
 
 const C = {
@@ -169,8 +169,8 @@ function bullets(slide, items, x, y, w, h, options = {}) {
   pageNumber += 1;
   slide.background = { color: C.navy };
   text(slide, '技術会議　成果報告', MARGIN_X, 0.6, 6, 0.3, { fontSize: 13, color: C.onDarkMuted });
-  text(slide, 'MSR工程の線幅ばらつき低減', MARGIN_X, 1.55, 8.2, 0.75, { fontSize: 36, bold: true, color: C.white });
-  text(slide, '下地積層のできばえから線幅を予測し、露光量をフィードフォワード', MARGIN_X, 2.35, 8.2, 0.5, { fontSize: 19, color: C.onDark });
+  text(slide, 'MSR工程のホール径ばらつき低減', MARGIN_X, 1.55, 8.2, 0.75, { fontSize: 36, bold: true, color: C.white });
+  text(slide, '下地積層のできばえからホール径を予測し、露光量をフィードフォワード', MARGIN_X, 2.35, 8.2, 0.5, { fontSize: 19, color: C.onDark });
   text(slide, [
     { text: 'ガウス過程回帰（指数2乗カーネル）による非線形・交互作用モデル', options: { breakLine: true } },
     { text: 'Sobol感度解析と SHAP による交互作用とモデル傾向の検証' },
@@ -201,7 +201,7 @@ function bullets(slide, items, x, y, w, h, options = {}) {
 
   slide.addNotes([
     '【0:00〜0:15】',
-    'MSR工程の線幅ばらつきについて、下地積層のできばえから線幅を予測して露光量をフィードフォワードする取り組みの成果を報告します。',
+    'MSR工程のホール径ばらつきについて、下地積層のできばえからホール径を予測して露光量をフィードフォワードする取り組みの成果を報告します。',
     '報告は15分、そのあと質疑を5分いただきます。',
   ].join('\n'));
 }
@@ -210,11 +210,11 @@ function bullets(slide, items, x, y, w, h, options = {}) {
 // 2. 報告の要旨
 // =====================================================================
 {
-  const slide = contentSlide('報告の要旨', '結論：下地起因の線幅ばらつきを、GPRによる露光量FFで抑えた', [
+  const slide = contentSlide('報告の要旨', '結論：下地起因のホール径ばらつきを、GPRによる露光量FFで抑えた', [
     '【0:15〜1:05】',
     '最初に結論です。3点あります。',
-    `1点目、ガウス過程回帰（GPR）で下地のできばえから線幅を予測すると、重回帰より予測誤差が${pct(rmseImprove)}%小さくなりました（RMSE ${f2(acc.mlr.rmse_nm)} nm → ${f2(acc.gpr.rmse_nm)} nm）。`,
-    `2点目、この予測で露光量をフィードフォワードすると、線幅の3σは FFなしの ${f1(ff.none)} nm から ${f1(ff.gpr)} nm になり、重回帰でFFした場合の ${f1(ff.mlr)} nm よりも小さくなりました。`,
+    `1点目、ガウス過程回帰（GPR）で下地のできばえからホール径を予測すると、重回帰より予測誤差が${pct(rmseImprove)}%小さくなりました（RMSE ${f2(acc.mlr.rmse_nm)} nm → ${f2(acc.gpr.rmse_nm)} nm）。`,
+    `2点目、この予測で露光量をフィードフォワードすると、ホール径の3σは FFなしの ${f1(ff.none)} nm から ${f1(ff.gpr)} nm になり、重回帰でFFした場合の ${f1(ff.mlr)} nm よりも小さくなりました。`,
     `3点目、Sobol感度解析とSHAPで中身を確認し、SiN膜の膜厚と屈折率の主効果が支配的で交互作用は小さいこと、モデルの傾向がリソグラフィーシミュレーションと一致することを確かめました。`,
     '※ 現在の数値は合成データによるデモ値です。実績値に差し替えて使ってください。',
   ].join('\n'));
@@ -227,7 +227,7 @@ function bullets(slide, items, x, y, w, h, options = {}) {
       body: `重回帰 → GPR（指数2乗カーネル）で予測誤差を ${pct(rmseImprove)}% 低減。R² は ${f2(acc.mlr.r2)} → ${f2(acc.gpr.r2)}`,
     },
     {
-      color: C.coral, tint: C.coralTint, num: '2', head: '線幅ばらつき（3σ）',
+      color: C.coral, tint: C.coralTint, num: '2', head: 'ホール径ばらつき（3σ）',
       big: `${f1(ff.none)} → ${f1(ff.gpr)}`, unit: 'nm',
       body: `GPRで露光量をFF。重回帰でのFF（${f1(ff.mlr)} nm）より さらに ${pct(ffImproveVsMlr)}% 小さい`,
     },
@@ -251,7 +251,7 @@ function bullets(slide, items, x, y, w, h, options = {}) {
 
   card(slide, MARGIN_X, 5.5, CONTENT_W, 1.25, C.navy);
   text(slide, 'ポイント', MARGIN_X + 0.35, 5.62, 2, 0.32, { fontSize: 12, color: C.gold, bold: true });
-  text(slide, '線幅は「界面の反射光と入射光の合成波」で決まる。変化はなめらかで非線形、最大の因子SiNでは膜厚と屈折率が掛け算で効く。'
+  text(slide, 'ホール径は「界面の反射光と入射光の合成波」で決まる。変化はなめらかで非線形、最大の因子SiNでは膜厚と屈折率が掛け算で効く。'
     + 'だから、なめらかな非線形関数と交互作用を表せて、外挿で暴れないGPRを選んだ。', MARGIN_X + 0.35, 5.95, CONTENT_W - 0.7, 0.7,
   { fontSize: 14.5, color: C.white });
 }
@@ -263,9 +263,9 @@ function bullets(slide, items, x, y, w, h, options = {}) {
   const slide = contentSlide('01　背景', 'MSR工程：レジストの下に3層の膜が積み重なっている', [
     '【1:05〜1:55】',
     'MSR工程では、レジストの下に NSG膜、SiN膜、熱酸化膜が積み重なっています。',
-    'それぞれの膜の厚さと屈折率は、成膜のたびに少しずつばらつきます。中でも SiN膜は、膜厚と屈折率の両方のばらつきが大きく、線幅への影響が最も大きい膜です。',
-    'すると、露光の光が下地で反射して戻ってくる量とタイミング（位相）が変わり、レジスト底部が受け取る光の量が変わります。レジストは 4250 nm と厚いので、線幅を決めるのは底部の光の量です。',
-    'その結果、同じ露光量で露光してもパターンの線幅が変わってしまう、というのが今回の課題です。',
+    'それぞれの膜の厚さと屈折率は、成膜のたびに少しずつばらつきます。中でも SiN膜は、膜厚と屈折率の両方のばらつきが大きく、ホール径への影響が最も大きい膜です。',
+    'すると、露光の光が下地で反射して戻ってくる量とタイミング（位相）が変わり、レジスト底部が受け取る光の量が変わります。レジストは 4250 nm と厚いので、ホール径を決めるのは底部の光の量です。',
+    'パターンはホールで、測っているのはレジストが抜けた部分の幅（ホール径、狙い 300 nm）です。底部の光が多いほどホールは広がります。その結果、同じ露光量で露光してもホール径が変わってしまう、というのが今回の課題です。',
     'これまでは露光量を固定、または重回帰で補正していましたが、ばらつきが残っていました。',
   ].join('\n'));
 
@@ -273,7 +273,7 @@ function bullets(slide, items, x, y, w, h, options = {}) {
   const sx = MARGIN_X + 0.2;
   const sw = 4.4;
   const layers = [
-    ['レジスト（約4250 nm）', 1.85, 'F6E7C1', ''],
+    ['レジスト\n（約4250 nm）', 1.85, 'F6E7C1', ''],
     ['NSG膜（約70 nm）', 0.9, 'CFE8F3', '厚さ・屈折率がばらつく'],
     ['SiN膜（約63 nm）：影響が最大', 0.82, 'D9CBE6', '厚さ・屈折率がばらつく'],
     ['熱酸化膜（約8 nm）', 0.3, 'E3F1E6', '厚さ・屈折率がばらつく'],
@@ -285,11 +285,11 @@ function bullets(slide, items, x, y, w, h, options = {}) {
     text(slide, name, sx + 0.2, y, 3.8, h, { fontSize: name.startsWith('熱酸化膜') ? 11 : 14, bold: true, valign: 'middle' });
     y += h;
   });
-  // レジストのパターン（線幅）
-  [0.55, 1.95, 3.35].forEach((dx) => {
-    slide.addShape(pres.shapes.RECTANGLE, { x: sx + dx, y: 1.62, w: 0.55, h: 0.43, fill: { color: 'E0C27A' }, line: { color: C.goldDark, width: 0.75 } });
+  // レジストのホールパターン（レジストが抜けた部分の幅＝ホール径を測る）
+  [2.15, 2.95, 3.75].forEach((dx) => {
+    slide.addShape(pres.shapes.RECTANGLE, { x: sx + dx, y: 2.05, w: 0.42, h: 1.85, fill: { color: C.white }, line: { color: C.goldDark, width: 0.75 } });
   });
-  text(slide, '線幅（CD）', sx + 1.45, 1.36, 1.6, 0.24, { fontSize: 11, color: C.goldDark, align: 'center' });
+  text(slide, 'ホール径（CD）＝レジストが抜けた幅', sx + 1.3, 1.72, 3.1, 0.28, { fontSize: 11, color: C.goldDark, align: 'right' });
 
   // 右: 課題の流れ
   const rx = 6.1;
@@ -297,8 +297,8 @@ function bullets(slide, items, x, y, w, h, options = {}) {
   const steps = [
     [C.purple, C.purpleTint, '膜厚・屈折率がばらつく', 'NSG・SiN・熱酸化膜の成膜ばらつき。特にSiNは膜厚・屈折率とも大きくばらつく'],
     [C.teal, C.tealTint, '下地からの反射光が変わる', '反射光の「位相」と「強度」が変わり、レジスト内の光の強め合い・弱め合いが変わる'],
-    [C.coral, C.coralTint, 'レジスト底部の光の量が変わる', 'レジストは厚く、線幅は底部の光の量で決まる。同じ露光量でも実効的な露光量が変わる'],
-    [C.navy, C.panel, 'パターン線幅がばらつく', '露光量を固定、または重回帰の補正では、ばらつきが残る'],
+    [C.coral, C.coralTint, 'レジスト底部の光の量が変わる', 'レジストは厚く、ホール径は底部の光の量で決まる。同じ露光量でも実効的な露光量が変わる'],
+    [C.navy, C.panel, 'ホール径がばらつく', '露光量を固定、または重回帰の補正では、ばらつきが残る'],
   ];
   steps.forEach(([color, tint, head, body], i) => {
     const yy = 1.6 + i * 1.22;
@@ -316,15 +316,15 @@ function bullets(slide, items, x, y, w, h, options = {}) {
 // 4. メカニズム（動画）
 // =====================================================================
 {
-  const slide = contentSlide('02　メカニズム', '界面で反射した光と入射光の合成波が、線幅を決める', [
-    '【1:55〜3:15】（動画 約30秒。動画をクリックすると再生します）',
+  const slide = contentSlide('02　メカニズム', '界面で反射した光と入射光の合成波が、ホール径を決める', [
+    '【1:55〜3:15】（動画 15秒・音声なし。動画をクリックすると再生します）',
     '動画で見ていただきます。左が断面で、レジストは厚いので底部だけを描いています。',
     '上から入った光（青）は、レジストとNSG、NSGとSiN、SiNと熱酸化膜、熱酸化膜とSiの4つの界面で、それぞれ一部が反射してレジストへ戻ります。これが反射①〜④です。層の中を往復した多重反射もあります。',
     'これらを足し合わせたものが白い「合成した反射光」です。右上の矢印のように、強さと位相の違う反射光を足すと、合成した反射光の強さと位相が決まります。',
-    'この合成した反射光と入射光が重なると、レジストの中に光の強弱の縞（定在波）ができます。線幅を決めるのは、レジスト底部（破線の下）の光の量です。右下のパターン幅が、それに応じて変わります。',
-    '途中から SiN膜厚を動かします。SiNより下で反射する③④の位相がずれ、合成波の縞がずれて、パターン幅が変わります。',
+    'この合成した反射光と入射光が重なると、レジストの中に光の強弱の縞（定在波）ができます。ホール径を決めるのは、レジスト底部（破線の下）の光の量です。右下のホールの断面で、抜けた部分の幅（ホール径）がそれに応じて変わります。',
+    '途中から SiN膜厚を動かします。SiNより下で反射する③④の位相がずれ、合成波の縞がずれて、ホール径が変わります。',
     '最後に SiN屈折率を動かします。反射の強さと位相が同時に変わります。位相は 2πnd/λ なので、膜厚 d と屈折率 n は掛け算で効きます。これが膜厚と屈折率の交互作用の物理的な意味です。',
-    'ポイントは、線幅は膜厚・屈折率のなめらかな非線形関数になっている、ということです。',
+    'ポイントは、ホール径は膜厚・屈折率のなめらかな非線形関数になっている、ということです。',
   ].join('\n'));
   const vw = 8.3;
   const vh = vw * 9 / 16;
@@ -332,13 +332,13 @@ function bullets(slide, items, x, y, w, h, options = {}) {
   const vy = 1.5;
   const cover = 'data:image/png;base64,' + fs.readFileSync(VIDEO_COVER_PATH).toString('base64');
   slide.addMedia({ type: 'video', path: VIDEO_PATH, x: vx, y: vy, w: vw, h: vh, cover });
-  text(slide, '▶ クリックで再生（約30秒）　物理モデルによる模式。屈折率・膜厚は仮定値', vx, vy + vh + 0.08, vw, 0.28, { fontSize: 10.5, color: C.muted });
+  text(slide, '▶ クリックで再生（15秒・音声なし）　物理モデルによる模式。波長などは仮定値', vx, vy + vh + 0.08, vw, 0.28, { fontSize: 10.5, color: C.muted });
 
   const rx = vx + vw + 0.35;
   const rw = SLIDE_W - MARGIN_X - rx;
   const points = [
     [C.teal, '反射光が重なり合成波に', '4つの界面の反射光を足した合成波と入射光が、定在波をつくる'],
-    [C.purple, 'SiN膜厚 → 位相がずれる', 'SiNより下の反射の位相がずれ、底部の光の量と線幅が変わる'],
+    [C.purple, 'SiN膜厚 → 位相がずれる', 'SiNより下の反射の位相がずれ、底部の光の量とホール径が変わる'],
     [C.coral, 'SiN屈折率 → 強さと位相', '位相 2πnd/λ で膜厚と掛け算＝膜厚×屈折率の交互作用'],
   ];
   points.forEach(([color, head, body], i) => {
@@ -359,15 +359,15 @@ function bullets(slide, items, x, y, w, h, options = {}) {
 {
   const slide = contentSlide('02　メカニズム', 'メカニズムから決まる、予測モデルへの3つの要件', [
     '【3:15〜4:00】',
-    'この図はリソグラフィーシミュレーションで、SiN膜厚に対する線幅を SiN屈折率を3通りに変えて描いたものです。黄色の帯が実際の工程ばらつき（±3σ）の範囲です。',
+    'この図はリソグラフィーシミュレーションで、SiN膜厚に対するホール径を SiN屈折率を3通りに変えて描いたものです。黄色の帯が実際の工程ばらつき（±3σ）の範囲です。',
     'ここから、予測モデルに必要な性質が3つ分かります。',
-    '1つ目、工程ばらつきの範囲の中でも曲がっている、つまり非線形であること。薄い側ではほぼ平らで、SiN が厚い側で急に線幅が太ります。直線の重回帰では曲がりを表せません。',
+    '1つ目、工程ばらつきの範囲の中でも曲がっている、つまり非線形であること。薄い側ではほぼ平らで、SiN が厚い側ほど急にホール径が小さくなります。直線の重回帰では曲がりを表せません。',
     '2つ目、変化がなめらかであること。干渉の式は何回でも微分できるので、モデルも同じなめらかさを持つのが自然です。',
     '3つ目、SiN屈折率で曲線の位置と曲がり方がずれる、つまり膜厚と屈折率の交互作用があること。',
     'この3つを満たすモデルとして、指数2乗カーネルのガウス過程回帰を選びました。',
   ].join('\n'));
   image(slide, 'fig_swing.png', MARGIN_X, 1.5, 6.4, figHeight('fig_swing.png', 6.4));
-  text(slide, 'リソシミュ：SiN膜厚と線幅（SiN屈折率を3通り）', MARGIN_X, 1.5 + figHeight('fig_swing.png', 6.4) + 0.05, 6.4, 0.3, { fontSize: 10.5, color: C.muted });
+  text(slide, 'リソシミュ：SiN膜厚とホール径（SiN屈折率を3通り）', MARGIN_X, 1.5 + figHeight('fig_swing.png', 6.4) + 0.05, 6.4, 0.3, { fontSize: 10.5, color: C.muted });
 
   const rx = 7.35;
   const rw = SLIDE_W - MARGIN_X - rx;
@@ -394,15 +394,15 @@ function bullets(slide, items, x, y, w, h, options = {}) {
   const slide = contentSlide('03　取り組み', '露光量フィードフォワード（FF）の流れ', [
     '【4:00〜4:40】',
     '仕組みの全体像です。露光の前に、ウェーハごとに下地の膜厚と屈折率を測ります。',
-    'それを GPR に入れて「このウェーハを公称の露光量で露光したら線幅がいくつになるか」を予測します。',
-    '予測した線幅が狙いからずれる分だけ露光量を変えて露光します。下の式がその換算で、β は露光量に対する線幅の感度です。',
-    '露光後に測った線幅は、モデルの学習データとして戻し、定期的にモデルを更新します。',
+    'それを GPR に入れて「このウェーハを公称の露光量で露光したらホール径がいくつになるか」を予測します。',
+    '予測したホール径が狙いからずれる分だけ露光量を変えて露光します。ホールが狙いより小さいと予測されたら露光量を増やし、大きいと予測されたら減らします。下の式がその換算で、β は露光量に対するホール径の感度です。',
+    '露光後に測ったホール径は、モデルの学習データとして戻し、定期的にモデルを更新します。',
   ].join('\n'));
   const steps = [
     [C.purple, '下地を計測', 'NSG・SiN・熱酸化膜の\n膜厚と屈折率（6項目）'],
-    [C.teal, '線幅を予測', 'GPR で、公称の露光量\nのときの線幅を予測'],
+    [C.teal, 'ホール径を予測', 'GPR で、公称の露光量\nのときのホール径を予測'],
     [C.coral, '露光量を決める', '予測のずれを打ち消す\n露光量に換算'],
-    [C.navy, '露光・線幅計測', '露光後の線幅を測り\n結果を確認'],
+    [C.navy, '露光・ホール径計測', '露光後のホール径を測り\n結果を確認'],
   ];
   const bw = 2.55;
   const gap = (CONTENT_W - bw * 4) / 3;
@@ -427,7 +427,7 @@ function bullets(slide, items, x, y, w, h, options = {}) {
   text(slide, '学習データとして戻し、モデルを定期更新', xEnd + 0.3, yBack + 0.05, 5, 0.3, { fontSize: 11.5, color: C.teal });
 
   card(slide, MARGIN_X, 4.75, 5.9, 1.95, C.panel);
-  text(slide, '線幅と露光量の関係（対数モデル）', MARGIN_X + 0.3, 4.88, 5.4, 0.32, { fontSize: 13, bold: true, color: C.sub });
+  text(slide, 'ホール径と露光量の関係（対数モデル）', MARGIN_X + 0.3, 4.88, 5.4, 0.32, { fontSize: 13, bold: true, color: C.sub });
   formula(slide, 'cd_model', MARGIN_X + 0.4, 5.3, 1.0);
   text(slide, 'A(x)：下地 x のときにレジスト底部が受け取る光の割合', MARGIN_X + 0.3, 6.15, 5.4, 0.4, { fontSize: 11.5, color: C.muted });
 
@@ -436,7 +436,7 @@ function bullets(slide, items, x, y, w, h, options = {}) {
   card(slide, rx, 4.75, rw, 1.95, C.navy);
   text(slide, 'FFで使う露光量', rx + 0.3, 4.88, rw - 0.6, 0.32, { fontSize: 13, bold: true, color: C.gold });
   formula(slide, 'ff_dose_white', rx + 0.4, 5.25, 1.0);
-  text(slide, '予測した線幅のずれ分だけ露光量を変える（β：露光量感度）', rx + 0.3, 6.15, rw - 0.6, 0.4, { fontSize: 11.5, color: C.onDark });
+  text(slide, '予測したホール径のずれ分だけ露光量を変える（β：露光量感度）', rx + 0.3, 6.15, rw - 0.6, 0.4, { fontSize: 11.5, color: C.onDark });
 }
 
 // =====================================================================
@@ -490,10 +490,10 @@ function bullets(slide, items, x, y, w, h, options = {}) {
 {
   const slide = contentSlide('04　モデルの選定 A', 'GPRが交互作用を扱える理由：カーネルが「掛け算」になっている', [
     '【5:25〜6:30】',
-    'GPRは「入力が似ているウェーハは線幅も似ている」という考え方で予測します。似ている度合いを測るのがカーネルで、今回は指数2乗カーネルを使いました。',
+    'GPRは「入力が似ているウェーハはホール径も似ている」という考え方で予測します。似ている度合いを測るのがカーネルで、今回は指数2乗カーネルを使いました。',
     '上の式のように、指数の中の和は、指数の外では入力ごとの掛け算になります。',
     '掛け算を展開すると、真ん中の式のように Δ1² Δ2² という「2つの入力の積」の項が自然に出てきます。これが交互作用です。重回帰のように交差項を人が選んで足す必要はありません。',
-    '下の図は、SiN膜厚と SiN屈折率の面での線幅です。左がリソシミュ、中央が重回帰、右がGPRです。重回帰は平行な縞にしかなりませんが、GPRは等高線の曲がり方まで、リソシミュとよく似た形を再現しています。',
+    '下の図は、SiN膜厚と SiN屈折率の面でのホール径です。左がリソシミュ、中央が重回帰、右がGPRです。重回帰は平行な縞にしかなりませんが、GPRは等高線の曲がり方まで、リソシミュとよく似た形を再現しています。',
     `なお、長さスケール ℓ は入力ごとにデータから決まり、効かない入力は ℓ が大きくなって自動的に無視されます（今回、熱酸化膜の屈折率は ℓ が非常に大きく、ほぼ使われませんでした）。`,
   ].join('\n'));
   card(slide, MARGIN_X, 1.5, 7.0, 2.35, C.panel);
@@ -519,7 +519,7 @@ function bullets(slide, items, x, y, w, h, options = {}) {
     const sw = figWidth('fig_interaction_surface.png', sh);
     image(slide, 'fig_interaction_surface.png', MARGIN_X + (CONTENT_W - sw) / 2, 4.02, sw, sh);
   }
-  text(slide, 'SiN膜厚 × SiN屈折率の面での線幅（他の入力は公称値）。重回帰は平行な縞だけ、GPRは等高線の曲がりまで再現', MARGIN_X, 7.0 - 0.18, CONTENT_W, 0.26, { fontSize: 10.5, color: C.muted });
+  text(slide, 'SiN膜厚 × SiN屈折率の面でのホール径（他の入力は公称値）。重回帰は平行な縞だけ、GPRは等高線の曲がりまで再現', MARGIN_X, 7.0 - 0.18, CONTENT_W, 0.26, { fontSize: 10.5, color: C.muted });
 }
 
 // =====================================================================
@@ -563,10 +563,10 @@ function bullets(slide, items, x, y, w, h, options = {}) {
 {
   const slide = contentSlide('05　結果', '結果①　予測精度：GPRは重回帰より予測誤差が小さい', [
     '【7:25〜8:10】',
-    `学習に使っていないウェーハ ${demo.conditions.n_test} 枚で、予測した線幅と実際の線幅を比べました。点が斜めの線に近いほど、よく当たっています。`,
+    `学習に使っていないウェーハ ${demo.conditions.n_test} 枚で、予測したホール径と実際のホール径を比べました。点が斜めの線に近いほど、よく当たっています。`,
     `重回帰の RMSE は ${f2(acc.mlr.rmse_nm)} nm、GPR は ${f2(acc.gpr.rmse_nm)} nm で、誤差が ${pct(rmseImprove)}% 小さくなりました。R² は ${f2(acc.mlr.r2)} から ${f2(acc.gpr.r2)} です。`,
-    '重回帰は、線幅の大きい側・小さい側で予測がずれています。これは曲がり（非線形）を直線で近似しているためです。',
-    `GPR の残りの誤差は約 1 nm で、下地では説明できない工程のばらつき（デモでは ${demo.conditions.cd_process_sigma_nm} nm と設定）とほぼ同じ大きさです。下地で説明できる分は、ほぼ取り切れていると言えます。`,
+    '重回帰は、ホール径の大きい側・小さい側で予測がずれています。これは曲がり（非線形）を直線で近似しているためです。',
+    `GPR の残りの誤差は約 ${f1(acc.gpr.rmse_nm)} nm で、下地では説明できない工程のばらつき（デモでは ${demo.conditions.cd_process_sigma_nm} nm と設定）と、下地の膜厚・屈折率の計測ノイズによる分を合わせた大きさに近くなっています。下地で説明できる分は、ほぼ取り切れていると言えます。`,
   ].join('\n'));
   demoTag(slide);
   image(slide, 'fig_parity.png', MARGIN_X, 1.55, 7.6, figHeight('fig_parity.png', 7.6));
@@ -585,17 +585,17 @@ function bullets(slide, items, x, y, w, h, options = {}) {
   text(slide, '決定係数 R²', rx + 0.3, 4.05, rw - 0.6, 0.3, { fontSize: 13, color: C.sub, bold: true });
   text(slide, `${f2(acc.mlr.r2)} → ${f2(acc.gpr.r2)}`, rx + 0.3, 4.4, rw - 0.6, 0.55, { fontSize: 26, bold: true });
   card(slide, rx, 5.3, rw, 1.4, C.tealTint);
-  text(slide, `GPRの残差 約${f1(acc.gpr.rmse_nm)} nm は、下地で説明できない工程ばらつきと同程度。下地起因の分はほぼ取り切れている`, rx + 0.25, 5.4, rw - 0.5, 1.2, { fontSize: 13, valign: 'middle' });
+  text(slide, `GPRの残差 約${f1(acc.gpr.rmse_nm)} nm は、下地で説明できない工程ばらつきと計測ノイズを合わせた大きさに近い。下地起因の分はほぼ取り切れている`, rx + 0.25, 5.4, rw - 0.5, 1.2, { fontSize: 13, valign: 'middle' });
   text(slide, `評価：学習 ${demo.conditions.n_train} 枚・検証 ${demo.conditions.n_test} 枚（検証データは学習に使っていない）`, MARGIN_X, 1.55 + figHeight('fig_parity.png', 7.6) + 0.08, 7.6, 0.28, { fontSize: 10.5, color: C.muted });
 }
 
 // =====================================================================
-// 11. 結果② 線幅ばらつき
+// 11. 結果② ホール径ばらつき
 // =====================================================================
 {
-  const slide = contentSlide('05　結果', '結果②　露光量FFで線幅ばらつき（3σ）を低減', [
+  const slide = contentSlide('05　結果', '結果②　露光量FFでホール径ばらつき（3σ）を低減', [
     '【8:10〜8:55】',
-    '予測した線幅で露光量を補正したときの、露光後の線幅の分布です。',
+    '予測したホール径で露光量を補正したときの、露光後のホール径の分布です。',
     `FFなしでは 3σ が ${f1(ff.none)} nm ありました。重回帰で FF すると ${f1(ff.mlr)} nm、GPR で FF すると ${f1(ff.gpr)} nm になりました。`,
     `FFなしに対して ${pct(ffImproveVsNone)}%、重回帰の FF に対してもさらに ${pct(ffImproveVsMlr)}% 小さくなっています。`,
     '重回帰の FF では、分布の裾が残っています。下地が公称から大きく外れたウェーハで、曲がりを表せずに補正が足りないためです。GPR ではこの裾が消えています。',
@@ -605,14 +605,14 @@ function bullets(slide, items, x, y, w, h, options = {}) {
   const rx = MARGIN_X + 7.3;
   const rw = CONTENT_W - 7.3;
   slide.addChart(pres.charts.BAR, [{
-    name: '線幅 3σ [nm]',
+    name: 'ホール径 3σ [nm]',
     labels: ['FFなし', '重回帰でFF', 'GPRでFF'],
     values: [ff.none, ff.mlr, ff.gpr],
   }], {
     x: rx, y: 1.5, w: rw, h: 3.4,
     barDir: 'col',
     chartColors: [C.muted, C.coral, C.teal],
-    showTitle: true, title: '露光後の線幅 3σ [nm]', titleFontFace: FONT, titleFontSize: 13, titleColor: C.navy,
+    showTitle: true, title: '露光後のホール径 3σ [nm]', titleFontFace: FONT, titleFontSize: 13, titleColor: C.navy,
     showValue: true, dataLabelPosition: 'outEnd', dataLabelFormatCode: '0.0', dataLabelFontFace: FONT, dataLabelFontSize: 13, dataLabelColor: C.navy, dataLabelFontBold: true,
     catAxisLabelFontFace: FONT, catAxisLabelFontSize: 12, catAxisLabelColor: C.sub,
     valAxisHidden: true, valGridLine: { style: 'none' }, catGridLine: { style: 'none' },
@@ -631,17 +631,17 @@ function bullets(slide, items, x, y, w, h, options = {}) {
 // 12. Sobol感度解析とは
 // =====================================================================
 {
-  const slide = contentSlide('06　交互作用の評価', 'Sobol感度解析とは：線幅のばらつきを「原因ごと」に分ける', [
+  const slide = contentSlide('06　交互作用の評価', 'Sobol感度解析とは：ホール径のばらつきを「原因ごと」に分ける', [
     '【8:55〜9:50】',
     'ここから、モデルの中身の確認です。まず Sobol感度解析です。',
-    '考え方はシンプルで、線幅のばらつき（分散）という「全体のパイ」を、どの入力のせいかで切り分けます。左の帯は今回の結果で、大部分が SiN膜厚、次いで SiN屈折率です。',
+    '考え方はシンプルで、ホール径のばらつき（分散）という「全体のパイ」を、どの入力のせいかで切り分けます。左の帯は今回の結果で、大部分が SiN膜厚、次いで SiN屈折率です。',
     '一次効果 S_i は、その入力が単独で生むばらつきの割合です。総合効果 S_Ti は、他の入力との交互作用まで含めた割合です。',
     'S_Ti と S_i の差が、その入力がからむ交互作用の大きさです。また、一次効果を全部足して 1 に足りない分が、交互作用全体の割合になります。',
     '下地の入力を工程のばらつきどおりにたくさん振って、モデルに計算させることで求めます。モデル全体の「平均的な」効き方を見る方法です。',
   ].join('\n'));
   // 左: パイを分けるイメージ（横帯）
   card(slide, MARGIN_X, 1.5, 6.2, 5.2, C.panel);
-  text(slide, '線幅の分散（ばらつき）＝ 1 を分ける', MARGIN_X + 0.3, 1.65, 5.6, 0.35, { fontSize: 14, bold: true });
+  text(slide, 'ホール径の分散（ばらつき）＝ 1 を分ける', MARGIN_X + 0.3, 1.65, 5.6, 0.35, { fontSize: 14, bold: true });
   const barX = MARGIN_X + 0.3;
   const barW = 5.6;
   const segs = [
@@ -700,7 +700,7 @@ function bullets(slide, items, x, y, w, h, options = {}) {
     '【9:50〜10:55】',
     'つぎに SHAP です。Sobol がモデル全体の平均を見るのに対して、SHAP はウェーハ1枚ごとの予測を説明します。',
     'たとえ話をすると、チームの成果を、メンバー一人ひとりの貢献に公平に分ける方法です。元はゲーム理論のシャープレイ値という考え方です。',
-    `右の図は、実際に予測したウェーハ1枚の例です。全ウェーハの平均の予測は ${f1(shap.base_value_nm)} nm です。このウェーハは SiN膜厚が ${f1(shap.example_x[I_SIN])} nm と厚いため、それだけで線幅を ${f2(shap.example_phi_nm[I_SIN])} nm 押し上げています。SiN屈折率や NSG膜厚の分などを足し合わせると、予測の ${f1(shap.example_prediction_nm)} nm にぴったり一致します。`,
+    `右の図は、実際に予測したウェーハ1枚の例です。全ウェーハの平均の予測は ${f1(shap.base_value_nm)} nm です。このウェーハは SiN膜厚が ${f1(shap.example_x[I_SIN])} nm と厚いため、それだけでホール径を ${f2(Math.abs(shap.example_phi_nm[I_SIN]))} nm 狭めています。SiN屈折率や NSG膜厚の分などを足し合わせると、予測の ${f1(shap.example_prediction_nm)} nm にぴったり一致します。`,
     'このように、SHAP値は必ず「平均＋各入力の分＝予測」になるので、単位も nm のまま読めて直感的です。',
     'さらに、各入力の分を「単独の効き」と「他の入力との組み合わせの効き」に分けることもできます。これが交互作用SHAPで、今回の交互作用の評価に使いました。',
   ].join('\n'));
@@ -732,7 +732,7 @@ function bullets(slide, items, x, y, w, h, options = {}) {
   text(slide, '例：あるウェーハ1枚の予測の内訳（今回のGPR）', rx + 0.25, 1.6, rw - 0.5, 0.34, { fontSize: 13.5, bold: true });
   const ih = figHeight('fig_shap_waterfall.png', rw - 0.5);
   image(slide, 'fig_shap_waterfall.png', rx + 0.25, 2.05, rw - 0.5, Math.min(ih, 4.2));
-  text(slide, 'オレンジ＝線幅を太らせた分、緑＝細らせた分。平均（点線）から足していくと予測（実線）に一致', rx + 0.25, 6.2, rw - 0.5, 0.42, { fontSize: 10.5, color: C.muted });
+  text(slide, 'オレンジ＝ホール径を広げた分、緑＝狭めた分。平均（点線）から足していくと予測（実線）に一致', rx + 0.25, 6.2, rw - 0.5, 0.42, { fontSize: 10.5, color: C.muted });
 }
 
 // =====================================================================
@@ -801,9 +801,9 @@ function bullets(slide, items, x, y, w, h, options = {}) {
   const slide = contentSlide('07　物理との整合', '結果④　SHAP依存プロット：モデルの傾向がリソシミュと一致', [
     '【11:50〜13:00】',
     '最後に、モデルが「物理的に正しい理由で」当てているかを確認しました。予測精度が良くても、理由が物理と合っていなければ、条件が変わったときに信用できないからです。',
-    '使ったのは SHAP の依存プロットです。横軸がその膜の膜厚、縦軸がその膜厚のせいで線幅が何 nm 動いたか（SHAP値）です。点1つがウェーハ1枚です。',
-    '黒い線は、リソグラフィーシミュレーションで、同じ膜厚だけを動かしたときの線幅の変化です。紫の点線は重回帰の傾きです。',
-    `左の SiN膜厚では、SHAP の点がリソシミュの曲線にぴったり乗っています。一致度 R² は ${f2(dep.t_SiN.agreement_r2)} です。薄い側では平らで、厚い側で急に立ち上がる曲がり方まで再現しており、直線の重回帰ではこれが表せません。`,
+    '使ったのは SHAP の依存プロットです。横軸がその膜の膜厚、縦軸がその膜厚のせいでホール径が何 nm 動いたか（SHAP値）です。点1つがウェーハ1枚です。',
+    '黒い線は、リソグラフィーシミュレーションで、同じ膜厚だけを動かしたときのホール径の変化です。紫の点線は重回帰の傾きです。',
+    `左の SiN膜厚では、SHAP の点がリソシミュの曲線にぴったり乗っています。一致度 R² は ${f2(dep.t_SiN.agreement_r2)} です。厚い側ほど急に下がる曲がり方まで再現しており、直線の重回帰ではこれが表せません。`,
     `右の SiN屈折率も、リソシミュの傾向と一致しています（R² ${f2(dep.n_SiN.agreement_r2)}）。点の色はもう一方の SiN膜厚（右）・SiN屈折率（左）で、同じ横軸の値でも色によって縦に少し広がっています。この広がりが膜厚と屈折率の交互作用で、前のスライドの「小さいがゼロではない交互作用」と対応します。`,
     'つまり、GPR はデータだけから学習したにもかかわらず、物理と同じ傾向を学んでいる、ということです。',
   ].join('\n'));
@@ -813,8 +813,8 @@ function bullets(slide, items, x, y, w, h, options = {}) {
   image(slide, 'fig_shap_dependence.png', MARGIN_X, 1.45, iw, ih);
   const y0 = 1.45 + ih + 0.15;
   const items = [
-    [C.navy, '横軸＝膜厚、縦軸＝その膜厚が線幅を何nm動かしたか（SHAP値）。点1つ＝ウェーハ1枚'],
-    [C.teal, `SiN膜厚：リソシミュの曲線に一致（R² ${f2(dep.t_SiN.agreement_r2)}）。厚い側で立ち上がる非線形まで再現。重回帰（紫の点線）は直線のみ`],
+    [C.navy, '横軸＝膜厚、縦軸＝その膜厚がホール径を何nm動かしたか（SHAP値）。点1つ＝ウェーハ1枚'],
+    [C.teal, `SiN膜厚：リソシミュの曲線に一致（R² ${f2(dep.t_SiN.agreement_r2)}）。厚い側ほど急に下がる非線形まで再現。重回帰（紫の点線）は直線のみ`],
     [C.purple, `SiN屈折率：傾向が一致（R² ${f2(dep.n_SiN.agreement_r2)}）。点の色（SiN膜厚）による縦の広がり＝交互作用`],
   ];
   const cw = (CONTENT_W - 0.4) / 3;
@@ -835,9 +835,9 @@ function bullets(slide, items, x, y, w, h, options = {}) {
   slide.background = { color: C.navy };
   text(slide, 'まとめと今後', MARGIN_X, 0.55, 8, 0.6, { fontSize: 28, bold: true, color: C.white });
   const items = [
-    [C.teal, 'メカニズム', '界面の反射光と入射光の合成波で、線幅は膜厚・屈折率のなめらかな非線形関数になる（最大の因子はSiN）'],
+    [C.teal, 'メカニズム', '界面の反射光と入射光の合成波で、ホール径は膜厚・屈折率のなめらかな非線形関数になる（最大の因子はSiN）'],
     [C.gold, 'モデル', '指数2乗カーネルのGPRを採用。交互作用を自然に表し、外挿では平均に戻り不確かさも示す'],
-    [C.coral, '効果', `予測誤差 ${f2(acc.mlr.rmse_nm)}→${f2(acc.gpr.rmse_nm)} nm、線幅3σ ${f1(ff.none)}→${f1(ff.gpr)} nm（重回帰FFは ${f1(ff.mlr)} nm）`],
+    [C.coral, '効果', `予測誤差 ${f2(acc.mlr.rmse_nm)}→${f2(acc.gpr.rmse_nm)} nm、ホール径3σ ${f1(ff.none)}→${f1(ff.gpr)} nm（重回帰FFは ${f1(ff.mlr)} nm）`],
     [C.purple, '検証', `SiN膜厚（S = ${f2(sinFirst)}）・屈折率（${f2(sinIndexFirst)}）の主効果が支配的で交互作用は小さい。SHAP依存がリソシミュと一致`],
   ];
   items.forEach(([color, head, body], i) => {
@@ -854,9 +854,9 @@ function bullets(slide, items, x, y, w, h, options = {}) {
   ], MARGIN_X + 0.3, 5.85, CONTENT_W - 0.6, 0.85, { fontSize: 13.5, color: C.white, paraSpaceAfter: 4 });
   slide.addNotes([
     '【13:00〜13:40】',
-    'まとめです。下地での光の干渉により、線幅は膜厚・屈折率のなめらかな非線形関数になり、交互作用も持ちます。',
+    'まとめです。下地での光の干渉により、ホール径は膜厚・屈折率のなめらかな非線形関数になり、交互作用も持ちます。',
     'これに合うモデルとして指数2乗カーネルのGPRを選びました。交互作用を自然に表し、外挿では平均に戻って不確かさも示します。',
-    'その結果、予測誤差と線幅ばらつきを重回帰より小さくでき、Sobol と SHAP で、SiN膜厚と SiN屈折率の主効果が支配的なこと、モデルの傾向がリソシミュと一致することを確認しました。',
+    'その結果、予測誤差とホール径ばらつきを重回帰より小さくでき、Sobol と SHAP で、SiN膜厚と SiN屈折率の主効果が支配的なこと、モデルの傾向がリソシミュと一致することを確認しました。',
     '今後は、他品種・他号機への展開と、不確かさを使った安全策の運用への組み込みを進めます。以上です。',
     '（残り約1分20秒は、質問が多そうな動画や SHAP のスライドに戻って補足する余裕として使えます）',
   ].join('\n'));
@@ -885,7 +885,7 @@ appendixQa('想定質問と回答（1）モデル', [
   ['GPRの計算は重くないか？', '学習データ n 枚に対し学習は n³ に比例するが、数百〜数千枚なら数秒〜数分。予測は1枚あたりミリ秒以下で、露光前の計算に問題ない。'],
   ['ハイパーパラメータはどう決めた？', '長さスケール（入力ごと）・信号の大きさ・ノイズを、周辺尤度の最大化でデータから決めた。人が調整した値はない。'],
   ['物理モデル（リソシミュ）を直接使わない理由は？', '屈折率の波長分散やレジスト特性など未知の量が多く、絶対値の合わせ込みが難しい。GPRは実データから直接学び、リソシミュは傾向の検証に使った。'],
-  ['測定できない入力（レジスト膜厚など）の影響は？', 'モデルでは説明できない残差として残る。現状の残差は工程ばらつきと同程度。必要なら入力に追加できる。'],
+  ['測定できない入力（レジスト膜厚など）の影響は？', 'モデルでは説明できない残差として残る。現状の残差は、工程ばらつきと計測ノイズを合わせた大きさに近い。必要なら入力に追加できる。'],
   ['重回帰に2次項・交差項を足せば同じでは？', '曲がりの形が範囲により変わる（周期的）ため、低次の項では足りず、次数を上げると外挿で暴れる。GPRは項を選ばずに済む。'],
 ], '想定質問への回答の準備です。発表では使いません。');
 
@@ -894,7 +894,7 @@ appendixQa('想定質問と回答（2）評価・運用', [
   ['入力どうしに相関があると SHAP は正しいか？', '相関が強いと、効きの分け方が不安定になる。今回の下地は成膜が別工程で相関は小さいことを確認したうえで使った。'],
   ['交互作用が小さいなら重回帰で十分では？', '交互作用より非線形（曲がり）の影響が大きい。重回帰FFでは裾の大きいウェーハが残り、3σで差が出た。'],
   ['学習範囲外のウェーハが来たら？', 'GPRの予測の不確かさがしきい値を超えたら FF をかけず公称露光量にする。外挿で誤った露光量をかけない。'],
-  ['モデルはどれくらいの頻度で更新する？', '露光後の線幅を学習データに戻して定期的に更新する。頻度は、残差の推移を監視して決める予定。'],
+  ['モデルはどれくらいの頻度で更新する？', '露光後のホール径を学習データに戻して定期的に更新する。頻度は、残差の推移を監視して決める予定。'],
   ['他工程・他品種へ展開できるか？', '膜構成が違えば入力と学習データは変わるが、メカニズムと手順は同じ。同じ枠組みで展開できる。'],
 ], '想定質問への回答の準備です。発表では使いません。');
 
@@ -925,11 +925,11 @@ appendixQa('想定質問と回答（2）評価・運用', [
   bullets(slide, [
     `露光波長 ${c.wavelength_nm} nm（i線を仮定）、垂直入射`,
     `レジスト ${c.resist_thickness_nm} nm（n = 1.70 − 0.010i）、Si基板 n = 6.52 − 2.71i`,
-    `特性行列法でレジスト底部 ${c.bottom_zone_nm} nm の光の量を計算し、対数モデルで線幅に換算`,
-    `露光量感度 β = ${c.cd_dose_slope_nm} nm、公称線幅 ${c.cd_nominal_nm} nm（仮定）`,
-    `下地で説明できない線幅のばらつき ${c.cd_process_sigma_nm} nm（1σ）`,
+    `特性行列法でレジスト底部 ${c.bottom_zone_nm} nm の光の量を計算し、対数モデルでホール径に換算（光が多いほど広がる）`,
+    `露光量感度 β = ${c.cd_dose_slope_nm} nm（仮定）、ホール径の狙い ${c.cd_nominal_nm} nm（ユーザー提示）`,
+    `下地で説明できないホール径のばらつき ${c.cd_process_sigma_nm} nm（1σ）`,
     `学習 ${c.n_train} 枚・検証 ${c.n_test} 枚`,
-    `GPR：指数2乗カーネル（ARD）＋白色ノイズ、入力は標準化`,
+    `GPR：指数2乗カーネル（ARD）＋ホワイトノイズ、入力は標準化`,
     'Sobol：Saltelli法・Jansen推定（基本サンプル 8192）',
     'SHAP：介入型。全64通りの組み合わせから厳密に計算（背景100枚）',
   ], rx + 0.25, 1.7, rw - 0.5, 4.9, { fontSize: 12, paraSpaceAfter: 5 });

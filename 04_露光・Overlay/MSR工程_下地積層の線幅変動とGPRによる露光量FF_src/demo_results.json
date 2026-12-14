@@ -7,7 +7,7 @@
       "t_NSG": 70.0,
       "n_NSG": 1.47,
       "t_SiN": 63.0,
-      "n_SiN": 2.08,
+      "n_SiN": 2.28,
       "t_OX": 8.0,
       "n_OX": 1.475
     },
@@ -27,46 +27,46 @@
       "t_OX": 0.1,
       "n_OX": 0.0005
     },
-    "cd_process_sigma_nm": 0.8,
+    "cd_process_sigma_nm": 0.4,
     "n_train": 200,
     "n_test": 150,
-    "cd_dose_slope_nm": 90.0,
-    "cd_nominal_nm": 1000.0,
+    "cd_dose_slope_nm": 60.0,
+    "cd_nominal_nm": 300.0,
     "bottom_zone_nm": 30.0
   },
-  "gpr_kernel": "6.33**2 * RBF(length_scale=[12.5, 943, 5.67, 14, 181, 1e+05]) + WhiteKernel(noise_level=0.0875)",
+  "gpr_kernel": "6.66**2 * RBF(length_scale=[19.6, 124, 5.91, 15.7, 349, 1e+05]) + WhiteKernel(noise_level=0.0237)",
   "gpr_length_scales_std_units": [
-    12.51,
-    943.06,
-    5.67,
-    13.97,
-    180.62,
+    19.61,
+    123.63,
+    5.91,
+    15.66,
+    349.16,
     100000.0
   ],
   "accuracy": {
     "mlr": {
-      "rmse_nm": 1.22,
-      "r2": 0.785
+      "rmse_nm": 0.76,
+      "r2": 0.943
     },
     "gpr": {
-      "rmse_nm": 0.98,
-      "r2": 0.862
+      "rmse_nm": 0.66,
+      "r2": 0.957
     }
   },
   "ff_three_sigma_nm": {
-    "none": 7.9,
-    "mlr": 3.65,
-    "gpr": 2.94
+    "none": 9.57,
+    "mlr": 2.25,
+    "gpr": 1.96
   },
   "extrapolation": {
     "train_range_nm": [
       55.6,
       69.9
     ],
-    "poly_max_abs_error_outside_nm": 902.2,
-    "gpr_max_abs_error_outside_nm": 40.7,
-    "gpr_std_inside_nm": 0.79,
-    "gpr_std_edge_nm": 4.88
+    "poly_max_abs_error_outside_nm": 450.1,
+    "gpr_max_abs_error_outside_nm": 27.3,
+    "gpr_std_inside_nm": 0.42,
+    "gpr_std_edge_nm": 5.34
   },
   "sobol": {
     "features": [
@@ -87,103 +87,103 @@
     ],
     "gpr": {
       "first": [
-        0.114,
-        -0.0,
-        0.667,
-        0.186,
-        0.001,
-        0.0
+        0.091,
+        0.002,
+        0.736,
+        0.148,
+        0.0,
+        -0.0
       ],
       "total": [
-        0.124,
+        0.098,
+        0.004,
+        0.746,
+        0.161,
         0.0,
-        0.696,
-        0.212,
-        0.001,
         0.0
       ]
     },
     "litho": {
       "first": [
-        0.125,
+        0.103,
+        0.002,
+        0.727,
+        0.141,
         0.003,
-        0.624,
-        0.198,
-        0.001,
         0.0
       ],
       "total": [
-        0.139,
-        0.005,
-        0.667,
-        0.238,
+        0.109,
+        0.004,
+        0.738,
+        0.157,
         0.003,
         0.0
       ]
     }
   },
   "shap": {
-    "base_value_nm": 1000.66,
+    "base_value_nm": 299.46,
     "mean_abs_shap_nm": [
-      0.815,
-      0.004,
-      1.703,
-      0.99,
-      0.075,
+      0.856,
+      0.163,
+      2.083,
+      1.029,
+      0.05,
       0.0
     ],
     "main_effect_matrix_diag_nm": [
-      0.822,
-      0.004,
-      1.665,
-      0.999,
-      0.075,
+      0.86,
+      0.164,
+      2.054,
+      1.033,
+      0.05,
       0.0
     ],
     "pair_interaction_nm": {
-      "t_NSG×n_NSG": 0.0,
-      "t_NSG×t_SiN": 0.156,
-      "t_NSG×n_SiN": 0.047,
+      "t_NSG×n_NSG": 0.001,
+      "t_NSG×t_SiN": 0.117,
+      "t_NSG×n_SiN": 0.053,
       "t_NSG×t_OX": 0.0,
       "t_NSG×n_OX": 0.0,
-      "n_NSG×t_SiN": 0.0,
-      "n_NSG×n_SiN": 0.0,
+      "n_NSG×t_SiN": 0.006,
+      "n_NSG×n_SiN": 0.001,
       "n_NSG×t_OX": 0.0,
       "n_NSG×n_OX": 0.0,
-      "t_SiN×n_SiN": 0.21,
-      "t_SiN×t_OX": 0.005,
+      "t_SiN×n_SiN": 0.14,
+      "t_SiN×t_OX": 0.001,
       "t_SiN×n_OX": 0.0,
-      "n_SiN×t_OX": 0.0,
+      "n_SiN×t_OX": 0.001,
       "n_SiN×n_OX": 0.0,
       "t_OX×n_OX": 0.0
     },
     "strongest_pair": "t_SiN×n_SiN",
     "example_index": 102,
-    "example_prediction_nm": 1009.17,
+    "example_prediction_nm": 290.02,
     "example_phi_nm": [
-      1.38,
-      0.0,
-      6.5,
-      0.65,
-      -0.03,
+      -1.4,
+      -0.07,
+      -7.36,
+      -0.63,
+      0.02,
       -0.0
     ],
     "example_x": [
       71.0551,
       1.471,
       69.4661,
-      2.0899,
+      2.2899,
       7.9477,
       1.4723
     ],
     "dependence_vs_litho": {
       "t_SiN": {
-        "agreement_r2": 0.987,
-        "rmse_nm": 0.24
+        "agreement_r2": 0.997,
+        "rmse_nm": 0.13
       },
       "n_SiN": {
-        "agreement_r2": 0.975,
-        "rmse_nm": 0.19
+        "agreement_r2": 0.993,
+        "rmse_nm": 0.1
       }
     }
   }

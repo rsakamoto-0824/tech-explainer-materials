@@ -2,11 +2,13 @@
 
 垂直入射の特性行列法（転送行列法）で、レジスト内の行きの光・戻りの光の振幅を求める。
 レジストは 4250 nm と厚く、上面との多重干渉は吸収でほぼ消えるため、
-線幅は「レジスト底部が受け取る光の量」で決まるとし、露光量-線幅の対数モデルで線幅に換算する。
+パターンはホールで、計測するのはレジストが抜けた部分の幅（ホール径、CD）。
+ホール径は「レジスト底部が受け取る光の量」で決まり、光が多いほど広がるとして、露光量-CDの対数モデルで換算する。
 底部の光の量は、下地から戻る光の「位相」（定在波の山谷の位置）と「強度」で変わる。
 
 注意: 波長・屈折率・ばらつき・換算係数はデモ用の仮定値であり、実工程の値ではない。
-膜厚の公称値（NSG 70 nm・SiN 63 nm・熱酸化膜 8 nm・レジスト 4250 nm）はユーザー提示の値。
+膜厚の公称値（NSG 70 nm・SiN 63 nm・熱酸化膜 8 nm・レジスト 4250 nm）、SiN の屈折率（通常 2.28 程度）、
+ホール径の狙い（300 nm）はユーザー提示の値。
 """
 
 import numpy as np
@@ -22,7 +24,7 @@ BOTTOM_ZONE_NM = 30.0  # 線幅（パターン底部の裾）を決める「レ�
 
 NOMINAL = {
     "t_NSG": 70.0, "n_NSG": 1.470,
-    "t_SiN": 63.0, "n_SiN": 2.080,
+    "t_SiN": 63.0, "n_SiN": 2.280,
     "t_OX": 8.0, "n_OX": 1.475,
 }
 # 工程のばらつき（1σ、デモ用の仮定値）。SiN は膜厚・屈折率とも大きくばらつき、線幅への影響が最大
@@ -38,9 +40,9 @@ FEATURE_LABELS = {
     "t_OX": "熱酸化膜厚", "n_OX": "熱酸化膜屈折率",
 }
 
-# 露光量と線幅の関係: CD = CD0 - BETA * ln(底部の光の量 / 公称の底部の光の量)
-CD_NOMINAL_NM = 1000.0
-CD_DOSE_SLOPE_NM = 90.0  # 底部の光の量が 1% 増えると約 0.9 nm 細る
+# 露光量とホール径の関係: CD = CD0 + BETA * ln(底部の光の量 / 公称の底部の光の量)
+CD_NOMINAL_NM = 300.0  # ホール径の狙い（ユーザー提示）
+CD_DOSE_SLOPE_NM = 60.0  # 底部の光の量が 1% 増えると約 0.6 nm 広がる（仮定値）
 
 
 def layer_matrix(n_complex, thickness_nm):
@@ -101,8 +103,8 @@ def relative_bottom_dose(params, dose_ratio=1.0):
 
 
 def critical_dimension(params, dose_ratio=1.0):
-    """リソグラフィーモデルの線幅[nm]。dose_ratio は公称露光量に対する比。"""
-    return CD_NOMINAL_NM - CD_DOSE_SLOPE_NM * np.log(relative_bottom_dose(params, dose_ratio))
+    """リソグラフィーモデルのホール径[nm]。dose_ratio は公称露光量に対する比。"""
+    return CD_NOMINAL_NM + CD_DOSE_SLOPE_NM * np.log(relative_bottom_dose(params, dose_ratio))
 
 
 def critical_dimension_array(x_matrix):

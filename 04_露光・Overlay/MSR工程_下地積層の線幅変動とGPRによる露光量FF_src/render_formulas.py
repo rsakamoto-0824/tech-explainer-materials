@@ -24,8 +24,8 @@ plt.rcParams["font.family"] = "STIXGeneral"
 
 # key: (数式, 文字サイズpt)
 FORMULAS = {
-    "cd_model": (r"$\mathrm{CD} = \mathrm{CD}_0 - \beta\,\ln\left(\dfrac{D \cdot A(\mathbf{x})}{D_0 \cdot A_0}\right)$", 18),
-    "ff_dose": (r"$D = D_0 \exp\left(\dfrac{\widehat{\mathrm{CD}}(\mathbf{x}) - \mathrm{CD}_{\mathrm{target}}}{\beta}\right)$", 18),
+    "cd_model": (r"$\mathrm{CD} = \mathrm{CD}_0 + \beta\,\ln\left(\dfrac{D \cdot A(\mathbf{x})}{D_0 \cdot A_0}\right)$", 18),
+    "ff_dose": (r"$D = D_0 \exp\left(\dfrac{\mathrm{CD}_{\mathrm{target}} - \widehat{\mathrm{CD}}(\mathbf{x})}{\beta}\right)$", 18),
     "phase": (r"$\delta = \dfrac{2\pi\, n\, d}{\lambda}$", 20),
     "mlr": (r"$\hat{y} = \beta_0 + \beta_1 x_1 + \beta_2 x_2 + \cdots + \beta_p x_p$", 18),
     "se_kernel": (r"$k(\mathbf{x}, \mathbf{x}') = \sigma_f^2 \exp\left( -\sum_{i=1}^{p} \dfrac{(x_i - x_i')^2}{2\ell_i^2} \right)$", 19),

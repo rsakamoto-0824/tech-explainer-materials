@@ -1,10 +1,10 @@
-"""スライドに埋め込む約30秒の動画: 積層の各界面で反射した光と入射光が重なって合成波（定在波）をつくり、
-下地（SiN）の膜厚・屈折率が変わると合成波が変わってレジストパターン幅が変わる様子。
+"""スライドに埋め込む15秒の動画（音声なし）: 積層の各界面で反射した光と入射光が重なって合成波（定在波）をつくり、
+下地（SiN）の膜厚・屈折率が変わると合成波が変わってホール径（レジストが抜けた部分の幅）が変わる様子。
 
 見た目は暗い背景に光る波を描く映像風。thinfilm.py と同じ物理モデル（デモ用の仮定値）で計算する。
 左: 積層の断面（レジストは底部だけ）。入射光、反射①〜④、多重反射の残り、合成した反射光を別々の波で描き、
     背景に入射光と反射光が重なった光の強さ（定在波）を光の帯で描く。
-右上: 反射光の足し合わせ（矢印＝強さと位相）。右下: レジストパターンの断面と線幅。
+右上: 反射光の足し合わせ（矢印＝強さと位相）。右下: ホールパターンの断面とホール径（狙い 300 nm）。
 
 出力: media/underlayer_interference.mp4 と、表紙画像 media/underlayer_interference_cover.png
 """
@@ -32,15 +32,18 @@ WIDTH_PX, HEIGHT_PX = 1280, 720
 BITRATE_KBPS = 1500
 
 # 場面の区切り [秒]
-T_INCIDENT = 3.0        # 入射光が下りはじめる
-T_REFLECT = 4.6         # 反射①が現れる（以後 1.2 秒おき）
-T_COMBINE = 10.0        # 合成した反射光と定在波
-T_THICKNESS = 15.0      # SiN膜厚を動かす
-T_INDEX = 22.5          # SiN屈折率を動かす
-T_SUMMARY = 27.5        # まとめ
-T_END = 30.5
-REFLECT_INTERVAL = 1.2
-REVEAL_SEC = 1.1
+T_INCIDENT = 0.5        # 入射光が下りはじめる
+T_REFLECT = 1.4         # 反射①が現れる（以後 REFLECT_INTERVAL 秒おき）
+T_COMBINE = 4.0         # 合成した反射光と定在波
+T_THICKNESS = 6.8       # SiN膜厚を動かす
+T_INDEX = 10.3          # SiN屈折率を動かす
+T_SUMMARY = 13.4        # まとめ
+T_END = 15.0
+REFLECT_INTERVAL = 0.5
+REVEAL_SEC = 0.6
+INCIDENT_DESCENT_SEC = 0.8
+STANDING_DELAY_SEC = 0.5
+PATTERN_DELAY_SEC = 1.0
 WAVE_CYCLES_PER_SEC = 0.8
 
 SIN_T_SWING_NM = 8.0
@@ -73,22 +76,22 @@ AMPLITUDE_COMPRESS = 0.6  # 反射光の振幅は |r|^0.6 で圧縮して表示�
 
 PHASOR_ORIGIN = (905.0, 520.0)
 PHASOR_SCALE_PX = 250.0
-PATTERN_CENTER_X, PATTERN_BASE_Y = 1102.0, 150.0
-PATTERN_NOMINAL_WIDTH_PX = 190.0
+PATTERN_CENTER_X, PATTERN_BASE_Y = 1118.0, 150.0
+PATTERN_HALF_SPAN_PX = 142.0
+PATTERN_NOMINAL_WIDTH_PX = 150.0  # 狙い 300 nm のホール径の表示幅
 PATTERN_HEIGHT_PX = 90.0
-PATTERN_EXAGGERATION_PX_PER_NM = 8.0
+PATTERN_TAPER_PX = 12.0
+PATTERN_EXAGGERATION_PX_PER_NM = 6.0
 
 plt.rcParams.update({"font.family": "Hiragino Sans"})
 
 CAPTIONS = [
-    (0.0, "厚いレジストの下に、NSG・SiN・熱酸化膜が積み重なっている", ""),
-    (T_INCIDENT, "露光の光はレジストを通り、下地の積層へ進む", ""),
-    (T_REFLECT, "光は各界面で一部が反射し、複数の反射光がレジストへ戻る", "反射①〜④と、層の中で往復した多重反射"),
-    (T_COMBINE, "反射光を足し合わせた合成波と入射光が重なり、光の強弱の縞（定在波）ができる",
-     "レジスト底部の光の量が、パターンの幅を決める"),
-    (T_THICKNESS, "SiN膜厚が変わると、SiNより下で反射する光の位相がずれる", "→ 合成波が変わり、底部の光の量とパターン幅が変わる"),
-    (T_INDEX, "SiN屈折率が変わると、反射の強さと位相が同時に変わる", "位相 2πnd/λ の中で、膜厚と屈折率は掛け算で効く"),
-    (T_SUMMARY, "下地の膜厚・屈折率 → 反射光の位相と強さ → 合成波 → レジストパターン幅", ""),
+    (0.0, "露光の光はレジストを通り、下地の積層へ進む", ""),
+    (T_REFLECT, "各界面で一部が反射し、複数の反射光がレジストへ戻る", "反射①〜④と、層の中で往復した多重反射"),
+    (T_COMBINE, "反射光の合成波と入射光が重なり、光の強弱の縞（定在波）ができる", "レジスト底部の光の量が、ホール径を決める"),
+    (T_THICKNESS, "SiN膜厚が変わると、反射光の位相がずれて合成波が変わる", "→ 底部の光の量とホール径が変わる"),
+    (T_INDEX, "SiN屈折率が変わると、反射の強さと位相が同時に変わる", "位相 2πnd/λ：膜厚と屈折率は掛け算で効く"),
+    (T_SUMMARY, "下地の膜厚・屈折率 → 反射光 → 合成波 → ホール径", ""),
 ]
 
 
@@ -222,7 +225,7 @@ def draw_waves(ax, params, time_sec, layers, resist_bottom, px_per_nm):
         return WAVE_AMPLITUDE_PX * magnitude ** AMPLITUDE_COMPRESS / max(magnitude, 1e-9)
 
     # 定在波（入射光と合成した反射光の重なり）を光の帯で描く
-    standing_alpha = 0.6 * fade(time_sec, T_COMBINE + 1.2, 1.8)
+    standing_alpha = 0.6 * fade(time_sec, T_COMBINE + STANDING_DELAY_SEC, 1.0)
     if standing_alpha > 0:
         intensity = np.abs(down + up(parts["total"])) ** 2
         image = (intensity / (1 + 0.75) ** 2)[:, None]
@@ -231,13 +234,13 @@ def draw_waves(ax, params, time_sec, layers, resist_bottom, px_per_nm):
         zone_top = resist_bottom + tf.BOTTOM_ZONE_NM * px_per_nm
         ax.plot([FACE_LEFT, FACE_RIGHT], [zone_top, zone_top], color=CD_COLOR, lw=0.9, ls=(0, (4, 3)),
                 alpha=standing_alpha, zorder=7)
-        ax.text(FACE_LEFT + 8, zone_top + 6, "レジスト底部：ここの光の量がパターン幅を決める", color=CD_COLOR,
+        ax.text(FACE_LEFT + 8, zone_top + 6, "レジスト底部：ここの光の量がホール径を決める", color=CD_COLOR,
                 fontsize=9, alpha=standing_alpha, zorder=8)
 
-    lane_dim = 1.0 - 0.1 * fade(time_sec, T_COMBINE + 1.2, 1.8)
+    lane_dim = 1.0 - 0.1 * fade(time_sec, T_COMBINE + STANDING_DELAY_SEC, 1.0)
 
     # 入射光（上から下りてくる）
-    front_y = FACE_TOP - (FACE_TOP - resist_bottom) * smooth((time_sec - T_INCIDENT) / 1.5)
+    front_y = FACE_TOP - (FACE_TOP - resist_bottom) * smooth((time_sec - T_INCIDENT) / INCIDENT_DESCENT_SEC)
     if time_sec >= T_INCIDENT:
         shown = y >= front_y
         x0 = LANE_X["incident"]
@@ -320,33 +323,40 @@ def draw_phasor(ax, parts, time_sec):
 
 
 def draw_pattern(ax, params, time_sec):
-    a = fade(time_sec, T_COMBINE + 2.4, 1.0)
+    """ホールパターンの断面。レジストが抜けた部分の幅（ホール径）を、底で測る。"""
+    a = fade(time_sec, T_COMBINE + PATTERN_DELAY_SEC, 0.6)
     if a <= 0:
         return
     cd = tf.critical_dimension(params)
     dose = tf.relative_bottom_dose(params)
     cx, base = PATTERN_CENTER_X, PATTERN_BASE_Y
-    ax.text(cx - 162, 345, "レジストパターンの断面", color=TEXT, fontsize=12, alpha=a, weight="bold", zorder=8)
-    ax.add_patch(Polygon([(cx - 162, base - 20), (cx + 162, base - 20), (cx + 162, base), (cx - 162, base)],
+    span, height, taper = PATTERN_HALF_SPAN_PX, PATTERN_HEIGHT_PX, PATTERN_TAPER_PX
+    ax.text(cx - span, 345, "ホールパターンの断面", color=TEXT, fontsize=12, alpha=a, weight="bold", zorder=8)
+    ax.add_patch(Polygon([(cx - span, base - 20), (cx + span, base - 20), (cx + span, base), (cx - span, base)],
                          closed=True, facecolor="#2C3140", edgecolor=(1, 1, 1, 0.2), lw=0.6, alpha=a, zorder=4))
     width = PATTERN_NOMINAL_WIDTH_PX + (cd - tf.CD_NOMINAL_NM) * PATTERN_EXAGGERATION_PX_PER_NM
-    taper = 14
-    shape = [(cx - width / 2, base), (cx + width / 2, base), (cx + width / 2 - taper, base + PATTERN_HEIGHT_PX),
-             (cx - width / 2 + taper, base + PATTERN_HEIGHT_PX)]
-    ax.add_patch(Polygon(shape, closed=True, facecolor="#C9CEDA", edgecolor="white", lw=1.0, alpha=0.92 * a, zorder=5))
+    for side in (-1, 1):  # 左右のレジスト（ホールの壁は上ほど開く）
+        inner_bottom = cx + side * width / 2
+        inner_top = cx + side * (width / 2 + taper)
+        outer = cx + side * span
+        ax.add_patch(Polygon([(inner_bottom, base), (outer, base), (outer, base + height), (inner_top, base + height)],
+                             closed=True, facecolor="#C9CEDA", edgecolor="white", lw=1.0, alpha=0.92 * a, zorder=5))
+    # 抜けた部分（光が当たって溶けた部分）をうっすら光らせる
+    ax.add_patch(Polygon([(cx - width / 2, base), (cx + width / 2, base), (cx + width / 2 + taper, base + height),
+                          (cx - width / 2 - taper, base + height)],
+                         closed=True, facecolor=INCIDENT_COLOR, edgecolor="none", alpha=0.12 * a, zorder=4))
     nominal = PATTERN_NOMINAL_WIDTH_PX
-    ax.add_patch(Polygon([(cx - nominal / 2, base), (cx + nominal / 2, base),
-                          (cx + nominal / 2 - taper, base + PATTERN_HEIGHT_PX),
-                          (cx - nominal / 2 + taper, base + PATTERN_HEIGHT_PX)],
-                         closed=True, fill=False, edgecolor=TEXT_SUB, lw=0.9, ls=(0, (3, 3)), alpha=a, zorder=6))
+    for side in (-1, 1):
+        ax.plot([cx + side * nominal / 2, cx + side * (nominal / 2 + taper)], [base, base + height], color=TEXT_SUB,
+                lw=0.9, ls=(0, (3, 3)), alpha=a, zorder=6)
     arrow_y = base + 14
     glow_arrow(ax, (cx, arrow_y), (cx - width / 2, arrow_y), CD_COLOR, width=1.4, alpha=a, zorder=7)
     glow_arrow(ax, (cx, arrow_y), (cx + width / 2, arrow_y), CD_COLOR, width=1.4, alpha=a, zorder=7)
-    ax.text(cx, base + PATTERN_HEIGHT_PX + 50, f"パターン幅  {cd:.1f} nm", color=CD_COLOR, fontsize=15, ha="center",
+    ax.text(cx, base + height + 50, f"ホール径  {cd:.1f} nm", color=CD_COLOR, fontsize=15, ha="center",
             alpha=a, weight="bold", zorder=8)
-    ax.text(cx, base + PATTERN_HEIGHT_PX + 22, f"底部の光の量  {dose:.3f}（公称＝1）", color=TEXT, fontsize=10,
-            ha="center", alpha=a, zorder=8)
-    ax.text(cx, base - 36, "破線＝公称の幅　幅の変化は誇張して表示", color=TEXT_SUB, fontsize=8.5, ha="center",
+    ax.text(cx, base + height + 22, f"狙い {tf.CD_NOMINAL_NM:.0f} nm　底部の光の量 {dose:.3f}（公称＝1）", color=TEXT,
+            fontsize=10, ha="center", alpha=a, zorder=8)
+    ax.text(cx, base - 36, "破線＝公称のホール径　径の変化は誇張して表示", color=TEXT_SUB, fontsize=8.5, ha="center",
             alpha=a, zorder=8)
 
 
@@ -389,7 +399,7 @@ def main():
     writer = FFMpegWriter(fps=FPS, bitrate=BITRATE_KBPS, codec="libx264",
                           extra_args=["-pix_fmt", "yuv420p", "-profile:v", "high", "-movflags", "+faststart"])
     n_frames = int(T_END * FPS)
-    cover_frame = int((T_THICKNESS + 1.5) * FPS)
+    cover_frame = int((T_THICKNESS + 0.9) * FPS)
     with writer.saving(fig, str(VIDEO_PATH), dpi=100):
         for frame in range(n_frames):
             render_frame(ax, background, frame / FPS)
