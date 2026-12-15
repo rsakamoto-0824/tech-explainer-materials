@@ -1,8 +1,10 @@
-"""スライドに埋め込む15秒の動画（音声なし）: 積層の各界面で反射した光と入射光が重なって合成波（定在波）をつくり、
+"""スライドに埋め込む25秒の動画（音声なし）: 積層の各界面で反射した光と入射光が重なって合成波（定在波）をつくり、
 下地（SiN）の膜厚・屈折率が変わると合成波が変わってホール径（レジストが抜けた部分の幅）が変わる様子。
 
-見た目は暗い背景に光る波を描く映像風。thinfilm.py と同じ物理モデル（デモ用の仮定値）で計算する。
-左: 積層の断面（レジストは底部だけ）。入射光、反射①〜④、多重反射の残り、合成した反射光を別々の波で描き、
+見た目は暗い背景に光る波を描く映像風。thinfilm.py の特性行列法で計算するが、波長は KrF の 248 nm（ユーザー提示）とし、
+その波長での屈折率（SiN 以外は仮定値）に置き換える。資料の解析（thinfilm.py・demo_analysis.py）の条件は変えない。
+左: 積層の断面（レジストは底部だけ）。入射光、反射①〜④、合成した反射光を別々の波で描き、
+    反射①〜④は「その界面まで届いて戻った光」（層の中の往復も含む）として、足すと合成した反射光に一致させる。
     背景に入射光と反射光が重なった光の強さ（定在波）を光の帯で描く。
 右上: 反射光の足し合わせ（矢印＝強さと位相）。右下: ホールパターンの断面とホール径（狙い 300 nm）。
 
@@ -22,6 +24,24 @@ from matplotlib.patches import Polygon  # noqa: E402
 
 import thinfilm as tf  # noqa: E402
 
+# 動画だけの光学条件。波長 248 nm と SiN 屈折率 2.28 はユーザー提示、他はこの波長での仮定値
+VIDEO_WAVELENGTH_NM = 248.0
+VIDEO_RESIST_N = 1.76 - 0.005j
+VIDEO_SILICON_N = 1.57 - 3.57j
+VIDEO_OXIDE_N = 1.508  # NSG・熱酸化膜
+
+
+def use_video_optics():
+    """thinfilm の波長と屈折率を、この動画（このプロセスの中）だけ 248 nm 用に置き換える。"""
+    tf.WAVELENGTH_NM = VIDEO_WAVELENGTH_NM
+    tf.RESIST_N = VIDEO_RESIST_N
+    tf.SILICON_N = VIDEO_SILICON_N
+    tf.NOMINAL = dict(tf.NOMINAL, n_NSG=VIDEO_OXIDE_N, n_OX=VIDEO_OXIDE_N)
+    tf.NOMINAL_BOTTOM_INTENSITY = tf.resist_fields(tf.NOMINAL)["bottom_intensity"]
+
+
+use_video_optics()
+
 BASE_DIR = Path(__file__).resolve().parent
 OUT_DIR = BASE_DIR / "media"
 VIDEO_PATH = OUT_DIR / "underlayer_interference.mp4"
@@ -32,18 +52,18 @@ WIDTH_PX, HEIGHT_PX = 1280, 720
 BITRATE_KBPS = 1500
 
 # 場面の区切り [秒]
-T_INCIDENT = 0.5        # 入射光が下りはじめる
-T_REFLECT = 1.4         # 反射①が現れる（以後 REFLECT_INTERVAL 秒おき）
-T_COMBINE = 4.0         # 合成した反射光と定在波
-T_THICKNESS = 6.8       # SiN膜厚を動かす
-T_INDEX = 10.3          # SiN屈折率を動かす
-T_SUMMARY = 13.4        # まとめ
-T_END = 15.0
-REFLECT_INTERVAL = 0.5
-REVEAL_SEC = 0.6
-INCIDENT_DESCENT_SEC = 0.8
-STANDING_DELAY_SEC = 0.5
-PATTERN_DELAY_SEC = 1.0
+T_INCIDENT = 0.8        # 入射光が下りはじめる
+T_REFLECT = 2.4         # 反射①が現れる（以後 REFLECT_INTERVAL 秒おき）
+T_COMBINE = 6.4         # 合成した反射光と定在波
+T_THICKNESS = 10.6      # SiN膜厚を動かす
+T_INDEX = 16.0          # SiN屈折率を動かす
+T_SUMMARY = 21.4        # まとめ
+T_END = 25.0
+REFLECT_INTERVAL = 0.8
+REVEAL_SEC = 0.8
+INCIDENT_DESCENT_SEC = 1.2
+STANDING_DELAY_SEC = 0.8
+PATTERN_DELAY_SEC = 1.4
 WAVE_CYCLES_PER_SEC = 0.8
 
 SIN_T_SWING_NM = 8.0
@@ -55,7 +75,6 @@ TEXT = "#E8EAF2"
 TEXT_SUB = "#8A90A6"
 INCIDENT_COLOR = "#9DB4FF"
 COMPONENT_COLORS = ["#F2C46D", "#C38CFF", "#4FD8C8", "#6E9BFF"]  # 反射①〜④
-MULTIPLE_COLOR = "#8A90A6"
 TOTAL_COLOR = "#FFFFFF"
 CD_COLOR = "#FFB59C"
 LAYER_FACE = {"resist": "#141826", "NSG": "#22324A", "SiN": "#3A2C5C", "OX": "#24443F", "Si": "#3E434F"}
@@ -70,24 +89,24 @@ RESIST_SHOWN_NM = 520.0
 OX_DISPLAY_SCALE = 3.0         # 熱酸化膜は薄いので表示だけ厚くする
 SIN_CHANGE_DISPLAY_SCALE = 3.0  # SiN膜厚の変化は見やすく誇張する
 SI_SHOWN_NM = 50.0
-LANE_X = {"incident": 140.0, "components": [250.0, 340.0, 430.0, 520.0], "multiple": 590.0, "total": 650.0}
+LANE_X = {"incident": 140.0, "components": [255.0, 350.0, 445.0, 540.0], "total": 640.0}
 WAVE_AMPLITUDE_PX = 30.0
 AMPLITUDE_COMPRESS = 0.6  # 反射光の振幅は |r|^0.6 で圧縮して表示（小さい反射①も見えるように）
 
-PHASOR_ORIGIN = (905.0, 520.0)
-PHASOR_SCALE_PX = 250.0
+PHASOR_ORIGIN = (905.0, 495.0)
+PHASOR_SCALE_PX = 175.0
 PATTERN_CENTER_X, PATTERN_BASE_Y = 1118.0, 150.0
 PATTERN_HALF_SPAN_PX = 142.0
 PATTERN_NOMINAL_WIDTH_PX = 150.0  # 狙い 300 nm のホール径の表示幅
 PATTERN_HEIGHT_PX = 90.0
 PATTERN_TAPER_PX = 12.0
-PATTERN_EXAGGERATION_PX_PER_NM = 6.0
+PATTERN_EXAGGERATION_PX_PER_NM = 3.0
 
 plt.rcParams.update({"font.family": "Hiragino Sans"})
 
 CAPTIONS = [
     (0.0, "露光の光はレジストを通り、下地の積層へ進む", ""),
-    (T_REFLECT, "各界面で一部が反射し、複数の反射光がレジストへ戻る", "反射①〜④と、層の中で往復した多重反射"),
+    (T_REFLECT, "各界面で一部が反射し、複数の反射光がレジストへ戻る", "界面ごとに、強さと位相の違う反射光（反射①〜④）"),
     (T_COMBINE, "反射光の合成波と入射光が重なり、光の強弱の縞（定在波）ができる", "レジスト底部の光の量が、ホール径を決める"),
     (T_THICKNESS, "SiN膜厚が変わると、反射光の位相がずれて合成波が変わる", "→ 底部の光の量とホール径が変わる"),
     (T_INDEX, "SiN屈折率が変わると、反射の強さと位相が同時に変わる", "位相 2πnd/λ：膜厚と屈折率は掛け算で効く"),
@@ -115,6 +134,29 @@ def sin_state(time_sec):
         u = (time_sec - T_INDEX) / (T_SUMMARY - T_INDEX)
         return t_nom, n_nom + SIN_N_SWING * np.sin(2 * np.pi * u)
     return t_nom, n_nom
+
+
+def stack_reflection(indices, layers):
+    """indices[0] の媒質から見た、積層（最後の媒質は半無限）の反射係数。下から順に足し上げる。"""
+    reflection = tf.fresnel(indices[-2], indices[-1])
+    for j in range(len(indices) - 3, -1, -1):
+        n_layer, d_layer = layers[j]
+        phase = np.exp(-2j * 2 * np.pi * n_layer * d_layer / tf.WAVELENGTH_NM)
+        r_j = tf.fresnel(indices[j], indices[j + 1])
+        reflection = (r_j + reflection * phase) / (1 + r_j * reflection * phase)
+    return reflection
+
+
+def reflection_parts(params):
+    """反射①〜④を「界面 j まで届いて戻った光」（層の中の往復を含む）に分ける。
+
+    界面 j より下を無いもの（半無限）としたときの反射から、界面 j−1 までのときの反射を引く。
+    4つを足すと、特性行列法で求めた下地全体の反射（合成した反射光）にちょうど一致する。
+    """
+    layers = tf.underlayer_stack(params)
+    indices = [tf.RESIST_N] + [n for n, _ in layers] + [tf.SILICON_N]
+    cumulative = [0j] + [stack_reflection(indices[:j + 2], layers[:j]) for j in range(len(indices) - 1)]
+    return {"components": np.diff(np.array(cumulative)), "total": tf.resist_fields(params)["r_bottom"]}
 
 
 def glow_line(ax, x, y, color, width=1.6, alpha=1.0, zorder=5):
@@ -209,7 +251,7 @@ def draw_stack(ax, params, time_sec):
 
 def draw_waves(ax, params, time_sec, layers, resist_bottom, px_per_nm):
     fields = tf.resist_fields(params)
-    parts = tf.reflection_components(params)
+    parts = reflection_parts(params)
     k = 2 * np.pi * tf.RESIST_N / tf.WAVELENGTH_NM
     z = np.linspace(tf.RESIST_THICKNESS_NM - RESIST_SHOWN_NM, tf.RESIST_THICKNESS_NM, 400)
     y = resist_bottom + (tf.RESIST_THICKNESS_NM - z) * px_per_nm
@@ -269,17 +311,6 @@ def draw_waves(ax, params, time_sec, layers, resist_bottom, px_per_nm):
         ax.text(x0, FACE_TOP + 8, f"反射{'①②③④'[j]} ↑", color=color, fontsize=10, ha="center", va="bottom",
                 alpha=fade(time_sec, start), zorder=8, weight="bold")
 
-    # 多重反射の残り
-    start = T_REFLECT + REFLECT_INTERVAL * 4
-    if time_sec >= start:
-        grow = smooth((time_sec - start) / REVEAL_SEC)
-        shown = y <= resist_bottom + (FACE_TOP - resist_bottom) * grow
-        coefficient = parts["multiple"]
-        glow_line(ax, LANE_X["multiple"] + display_scale(coefficient) * np.real(up(coefficient) * rotation)[shown],
-                  y[shown], MULTIPLE_COLOR, width=1.1, alpha=lane_dim)
-        ax.text(LANE_X["multiple"], FACE_TOP + 8, "多重", color=MULTIPLE_COLOR, fontsize=9, ha="center", va="bottom",
-                alpha=fade(time_sec, start), zorder=8)
-
     # 合成した反射光
     if time_sec >= T_COMBINE:
         grow = smooth((time_sec - T_COMBINE) / REVEAL_SEC)
@@ -303,10 +334,9 @@ def draw_phasor(ax, parts, time_sec):
     ax.text(ox - 40, 665, "反射光の足し合わせ", color=TEXT, fontsize=12, alpha=panel_alpha, weight="bold", zorder=8)
     ax.text(ox - 40, 645, "矢印の長さ＝強さ、向き＝位相", color=TEXT_SUB, fontsize=9, alpha=panel_alpha, zorder=8)
     ax.plot([ox - 30, ox + 260], [oy, oy], color="#2E3345", lw=0.8, zorder=4, alpha=panel_alpha)
-    ax.plot([ox, ox], [oy - 105, oy + 120], color="#2E3345", lw=0.8, zorder=4, alpha=panel_alpha)
+    ax.plot([ox, ox], [oy - 70, oy + 130], color="#2E3345", lw=0.8, zorder=4, alpha=panel_alpha)
     vectors = [(c, color, T_REFLECT + REFLECT_INTERVAL * j)
                for j, (c, color) in enumerate(zip(parts["components"], COMPONENT_COLORS))]
-    vectors.append((parts["multiple"], MULTIPLE_COLOR, T_REFLECT + REFLECT_INTERVAL * 4))
     point = 0j
     for vector, color, start in vectors:
         a = fade(time_sec, start + 0.3)
@@ -371,8 +401,6 @@ def draw_caption(ax, time_sec):
 
 def draw_header(ax):
     ax.text(FACE_LEFT, 700, "下地の積層で反射した光と入射光の合成波", color=TEXT, fontsize=13, weight="bold", zorder=9)
-    ax.text(WIDTH_PX - 24, 700, "物理モデルによる模式（i線 365 nm などは仮定値）", color=TEXT_SUB, fontsize=8.5,
-            ha="right", zorder=9)
 
 
 def render_frame(ax, background, time_sec):
